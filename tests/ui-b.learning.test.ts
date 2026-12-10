@@ -103,6 +103,17 @@ describe('예측 전에 결론을 대신 말하지 않는 도움', () => {
       expect(canUseThinking(g.state, a, b)).toBe(false);
     }
   });
+  it('부모로 과육색 유전자형을 추론한 F1도 안내와 생각 도우미에 쓴다', () => {
+    const g = game();
+    const [a, b] = g.state.garden;
+    g.chooseCross(a.id, b.id, 'ruby');
+    expect(g.state.phase).toBe('play');
+    const card = g.state.hand[0];
+    const f1 = { ...a, id: 'f1', genome: card.genome, pheno: card.pheno, generation: 2,
+      origin: 'seedling' as const, revealed: false, parents: [a.id, b.id] as [string, string] };
+    expect(parentReason(b, f1, false, g.plantById)).not.toContain('유전자형을 모르는');
+    expect(canUseThinking(g.state, b, f1, g.plantById)).toBe(true);
+  });
   it('틀린 조각은 근거만 말하고 조각이나 조합 칸을 채우지 않는다', () => {
     const state = emptyThinking();
     const result = chooseFragment(state, ['RR', 'rr'], 0, 'r');

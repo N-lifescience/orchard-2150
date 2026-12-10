@@ -293,6 +293,8 @@ export interface Game {
 
   newRun(opts: NewRunOptions): void;
   retryOrder(): boolean;
+  /** 수업 중 남은 자손으로 필수 형질을 납품할 수 없으면 재도전 화면을 연다. */
+  reviewImpossibleOrder(): boolean;
 
   // ── 교배 (phase 'cross')
   canCross(aId: string, bId: string): { ok: boolean; reason?: string };

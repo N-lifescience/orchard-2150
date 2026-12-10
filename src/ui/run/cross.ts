@@ -17,20 +17,21 @@ import { openNoteSheet } from '../story/noteView';
 import { CONCEPT_PICTURES } from '../conceptPlate';
 import { explainImage, traitBadge } from '../traitBadge';
 import { colorPredictionChoices } from '../predictionChoices';
-import { predictionExpectation, expectedChoice } from '../../game/prediction';
+import { predictionExpectation, expectedChoice, inferredPlantColor } from '../../game/prediction';
 import { locusLetters } from '../cards';
 
 const SUITS: SuitKey[] = ['ruby-m', 'ruby-p', 'gold-m', 'gold-p'];
 
 export function plantTip(ctx: Ctx, p: Plant): HTMLElement {
   const g = ctx.game;
+  const inferred = p.revealed ? null : inferredPlantColor(p, g.plantById);
   return h(
     'div',
     null,
     h('b', null, p.name),
     h('div', null, `${speciesLabel(p.pheno)} · ${phenoSentence(p.pheno, p.pheno.brix)}`),
     h('div', { class: 'tip__sub' }, lineageText(p, (id) => g.plantById(id))),
-    p.revealed ? h('div', { class: 'tip__geno' }, '유전자형 공개됨') : null,
+    p.revealed ? h('div', { class: 'tip__geno' }, '유전자형 공개됨') : inferred ? h('div', { class: 'tip__geno' }, `과육색 ${inferred} (추론 가능)`) : null,
     !p.pheno.fertile ? h('div', { class: 'tip__rule' }, '3배체라 씨를 만들지 못해요(불임)') : null,
   );
 }
@@ -152,7 +153,7 @@ export class CrossView {
     const glasses = hasGlasses(s);
     const kids: HTMLElement[] = [];
     s.garden.forEach((p, i) => {
-      const v = plantView(p, { glasses, subtitle: lineageText(p, (id) => this.ctx.game.plantById(id)) });
+      const v = plantView(p, { glasses, find: this.ctx.game.plantById, subtitle: lineageText(p, (id) => this.ctx.game.plantById(id)) });
       const sig = viewSig(v);
       let it = this.items.get(p.id);
       if (!it) {
@@ -222,7 +223,7 @@ export class CrossView {
       h('h2', { class: 'ordercard__name' }, o.name),
       h('p', { class: 'ordercard__client' }, o.client),
       o.goals?.length ? deliveryGoals(o, s.delivery) : o.requestedColor ? traitBadge({ color: o.requestedColor }, `${o.requestedColor === 'ruby' ? '루비' : '골드'} 과육 출하 +$2`) : null,
-      h('div', { class: 'ordercard__target' }, h('span', { class: 'side__label' }, s.playStyle === 'learning' ? '추가 보상 점수 (+$2)' : '목표 점수'), h('span', { class: 'num' }, fmt.score(o.target))),
+      h('div', { class: 'ordercard__target' }, h('span', { class: 'side__label' }, s.playStyle === 'learning' && o.goals?.length ? '보너스 점수' : '목표 점수'), h('span', { class: 'num' }, `${fmt.score(o.target)}${s.playStyle === 'learning' && o.goals?.length ? ' (+$2)' : ''}`)),
       h('div', { class: 'ordercard__reward' }, `보상 $${o.reward}`),
       o.boss ? h('div', { class: 'ordercard__rule' }, h('b', null, '특별 규칙 '), o.boss.desc) : null,
       s.jokers.some((j) => j.id === 'climateHouse') && o.boss ? h('div', { class: 'ordercard__note' }, '기후 적응 온실 덕분에 특별 규칙을 무시해요.') : null,
@@ -288,7 +289,7 @@ export class CrossView {
     }
     const parentA = a ? g.plantById(a) : undefined;
     const parentB = (b || this.selfingSelected) && a ? g.plantById(b ?? a) : undefined;
-    const required = g.state.playStyle === 'learning' && !!predictionExpectation(g.state, parentA, parentB);
+    const required = g.state.playStyle === 'learning' && !!predictionExpectation(g.state, parentA, parentB, g.plantById);
     this.crossBtn.disabled = busy || !okCross || (required && !this.prediction);
     setText(this.selfBtn, this.selfingSelected ? '자가수분 시작' : '자가수분 선택');
     this.selfBtn.disabled = busy || !okSelf || (this.selfingSelected && required && !this.prediction);
@@ -297,7 +298,7 @@ export class CrossView {
     this.reason.classList.toggle('is-bad', !!reason);
     const pa = a;
     const pb = b ?? (this.selfingSelected && okSelf ? a : undefined);
-    const canPredict = !!predictionExpectation(g.state, parentA, parentB) && !!pa && !!pb && (b ? okCross : this.selfingSelected && okSelf);
+    const canPredict = !!predictionExpectation(g.state, parentA, parentB, g.plantById) && !!pa && !!pb && (b ? okCross : this.selfingSelected && okSelf);
     this.predictionBox.hidden = !canPredict;
     setText(this.predictionHint, g.state.playStyle === 'learning' ? '맞히면 이번 계약의 솎아내기 +1이에요. 틀려도 벌점은 없어요.' : '먼저 예측하고 교배 뒤 기대 확률과 실제 개체 수를 비교해 보세요.');
     this.predictionButtons.forEach((btn, i) => btn.setAttribute('aria-pressed', String(this.prediction === (['ruby', 'gold', 'even'] as ColorPrediction[])[i])));
@@ -328,7 +329,7 @@ export class CrossView {
   }
 
   private canThink(a: Plant | undefined, b: Plant | undefined): boolean {
-    return canUseThinking(this.ctx.game.state, a, b);
+    return canUseThinking(this.ctx.game.state, a, b, this.ctx.game.plantById);
   }
 
   private renderGuidance(a: Plant | undefined, b: Plant | undefined): void {
@@ -344,7 +345,7 @@ export class CrossView {
     this.guidanceBox.hidden = !tools.helper || (!tools.coach && !a && !b);
     this.guidanceBox.classList.add('is-brief');
     replaceChildren(this.guidanceBox,
-      h('span', null, a && b ? parentReason(a, b, false) : '부모 둘을 골라 주세요.'),
+      h('span', null, a && b ? parentReason(a, b, false, this.ctx.game.plantById) : '부모 둘을 골라 주세요.'),
       s.jokers.some(j => j.id === 'punnettNote') ? h('small', null, '퍼넷 노트의 기대 분포는 교배 뒤 [자손 덱]에서 확인해요.') : null,
       tools.autoMemory && memory ? this.memoryLink(memory) : null);
     const key = `${this.ctx.game.getSaveKey()}:${s.seed}:${s.ante}:${s.orderIdx}:${s.orderAttempt}`;
@@ -376,7 +377,7 @@ export class CrossView {
     if (!learningTools(s).helper) return;
     const a = this.ctx.game.plantById(this.sel[0] ?? '');
     const b = this.ctx.game.plantById(this.sel[1] ?? (this.selfingSelected ? this.sel[0] : '') ?? '');
-    const expectation = knownColorExpectation(a, b);
+    const expectation = knownColorExpectation(a, b, this.ctx.game.plantById);
     if (expectation && this.canThink(a, b)) openThinkingHelper(this.ctx, [expectation.a, expectation.b]);
   }
 
@@ -445,7 +446,7 @@ export class CrossView {
     const a = pair?.[0] ?? this.sel[0];
     const b = pair?.[1] ?? (selfing ? this.sel[0] : this.sel[1]);
     if (!a || !b) return;
-    if (!pair && g.state.playStyle === 'learning' && predictionExpectation(g.state, g.plantById(a), g.plantById(b)) && !this.prediction) {
+    if (!pair && g.state.playStyle === 'learning' && predictionExpectation(g.state, g.plantById(a), g.plantById(b), g.plantById) && !this.prediction) {
       this.ctx.toast.error('교배 결과를 먼저 예측해 주세요.');
       return;
     }
@@ -460,7 +461,7 @@ export class CrossView {
       const stageEl = this.ctx.stage;
       const ra = ea ? rectIn(ea, stageEl) : null;
       const rb = eb ? rectIn(eb, stageEl) : null;
-      const expected = predictionExpectation(g.state, g.plantById(a), g.plantById(b));
+      const expected = predictionExpectation(g.state, g.plantById(a), g.plantById(b), g.plantById);
       g.chooseCross(a, b, pair && expected ? expectedChoice(expected) : this.prediction ?? undefined);
       if (g.state.phase !== 'play') return;
       audio.play('cross');

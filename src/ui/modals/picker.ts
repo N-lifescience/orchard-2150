@@ -93,7 +93,7 @@ export function plantPickItem(ctx: Ctx, p: Plant, disabled?: string): PickItem {
   const glasses = hasGlasses(ctx.game.state);
   return {
     id: p.id,
-    art: plantCard(plantView(p, { glasses, subtitle: lineageText(p, (id) => ctx.game.plantById(id)) })),
+    art: plantCard(plantView(p, { glasses, find: ctx.game.plantById, subtitle: lineageText(p, (id) => ctx.game.plantById(id)) })),
     label: `${p.name}: ${phenoSentence(p.pheno, p.pheno.brix)}`,
     disabled,
   };

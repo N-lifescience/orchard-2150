@@ -9,6 +9,7 @@ import type { Ctx } from '../ctx';
 import { h, button, replaceChildren } from '../h';
 import { play, motion } from '../motion';
 import { wipeAll } from '../prefs';
+import { playDuration } from '../playDuration';
 import { pageDeck } from '../pages';
 import { activeRunSlot, removeRunSlot } from '../runSlots';
 
@@ -251,10 +252,11 @@ export function openTeacher(ctx: Ctx): void {
         h(
           'ul',
           { class: 'teacher__list' },
-          h('li', null, h('b', null, '전체 8시즌'), ' — 멘델 유전부터 유전자 편집과 LMO까지. 두 차시에 나누어 진행하기를 권해요.'),
-          h('li', null, h('b', null, '빠른 4시즌'), ' — 멘델 유전, 다유전자, 성염색체. 25~35분을 배정하고 돌아보기 8~10분을 남겨 두세요.'),
-          h('li', null, h('b', null, '단원 게임'), ' — 15~20분을 배정하고 돌아보기 8~10분을 남겨 두세요. 성염색체(시즌 3–4), 염색체 이상(시즌 5–6), 유전자 편집(시즌 7–8)의 준비된 온실에서 시작해요. 시간은 수업 배정안이며 학생 대상 측정값은 아니에요.'),
-          h('li', null, h('b', null, '재도전 허용'), '에서는 계약 실패 이유를 확인한 뒤 같은 계약을 다시 준비해요. ', h('b', null, '실패 시 종료'), '에서는 실패하면 연대기가 끝나요. 계약 조건은 같아요.'),
+          h('li', null, h('b', null, '전체 8시즌'), ` (${playDuration('full', 'learning')}). 멘델 유전부터 유전자 편집과 LMO까지 다뤄요.`),
+          h('li', null, h('b', null, '빠른 4시즌'), ` (${playDuration('quick', 'learning')}). 멘델 유전, 다유전자, 성염색체를 다뤄요.`),
+          h('li', null, h('b', null, '단원 게임'), ` (${playDuration('unit-sex', 'learning')}). 성염색체(시즌 3–4), 염색체 이상(시즌 5–6), 유전자 편집(시즌 7–8)의 준비된 온실에서 시작해요.`),
+          h('li', null, '예상 시간은 수업 모드의 계약 수로 어림했어요. 돌아보기는 따로 8~10분 남겨 두세요.'),
+          h('li', null, h('b', null, '재도전 허용'), '에서는 필수 납품과 교배 조건을 채우면 계약이 끝나요. 목표 점수를 채우면 $2를 더 받아요. 실패하면 같은 계약을 다시 준비해요. ', h('b', null, '실패 시 종료'), '에서는 목표 점수도 채워야 하고, 실패하면 연대기가 끝나요.'),
           h('li', null, '「엘레나의 노트」 쪽은 학생이 그 현상을 겪은 뒤에 열려요. 메모, 핵심, 왜 중요한가, 낱말 뜻, 외우기 요령, 오해 바로잡기, 확인 질문 순서이고, 게임 속 설정과 실제 과학을 나누어 적었어요.'),
           h('li', null, '시즌이 끝나면 레아가 그 시즌에 겪은 현상만 2~3문항으로 물어요. 모두 맞혀야 다음 시즌이 열리고, 몇 번이든 다시 풀 수 있으며 실패로 세지 않아요.'),
           h('li', null, '끝 화면에서 온실 개체의 실제 유전자형, 핵형, 계보가 공개돼요. 추론한 것과 비교하게 해 보세요.'),

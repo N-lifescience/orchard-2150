@@ -102,6 +102,12 @@ describe('설명 그림의 공통 DOM과 예측 선택지', () => {
     });
     expect(chosen).toEqual(['ruby', 'gold', 'even']);
   });
+  it.each(['selfing', 'segregation'] as ConceptId[])('%s 노트 첫 쪽의 퍼넷 표는 칸을 비워 답을 셀 수 없다', (id) => {
+    const cells = (blank: boolean) => descendants(dom(conceptPicture(id, { blank }))).filter((node) => node.tagName === 'TD').map((td) => td.textContent);
+    expect(cells(true)).toEqual(['?', '?', '?', '?']);
+    expect(cells(true).join('')).not.toMatch(/[Rr]{2}/);
+    expect(cells(false).map((text) => text.slice(0, 2))).toEqual(['RR', 'Rr', 'Rr', 'rr']);
+  });
   it('모든 노트 그림과 도표 속 형질 그림도 공통 크기 클래스를 사용한다', () => {
     for (const id of Object.keys(CONCEPT_PICTURES) as ConceptId[]) {
       const plate = dom(conceptPicture(id));

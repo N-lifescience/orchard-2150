@@ -1,3 +1,4 @@
+import { inferredSeedColor } from '../../game/prediction';
 // 선발 (phase 'select') — 이번 주문에서 본 모종 중 한 개체를 온실에 들인다
 import { audio } from '../../audio';
 import { plantCard, seedCard } from '../../art';
@@ -92,7 +93,7 @@ export class SelectView {
       replaceChildren(
         this.grid,
         ...cands.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize).map((c) => {
-          const card = seedCard(seedView(c, { glasses }));
+          const card = seedCard(seedView(c, { glasses, inferredColor: inferredSeedColor(c, this.ctx.game.state, this.ctx.game.plantById) }));
           const on = this.pick === c.uid;
           if (on) card.classList.add('is-selected');
           const wrap = h(
@@ -129,7 +130,7 @@ export class SelectView {
     replaceChildren(
       this.gardenRow,
       ...s.garden.map((p) => {
-        const card = plantCard(plantView(p, { glasses, subtitle: lineageText(p, (id) => this.ctx.game.plantById(id)) }));
+        const card = plantCard(plantView(p, { glasses, find: this.ctx.game.plantById, subtitle: lineageText(p, (id) => this.ctx.game.plantById(id)) }));
         const on = this.out === p.id;
         const wrap = h('div', { class: ['gmini', on && 'is-out', opts.mustReplace && 'is-choosable'], role: opts.mustReplace ? 'button' : undefined, tabindex: opts.mustReplace ? '0' : undefined, 'aria-pressed': opts.mustReplace ? String(on) : undefined, 'aria-label': `${p.name}${opts.mustReplace ? ' — 내보내기로 고르기' : ''}` }, card, on ? h('span', { class: 'gmini__out' }, '내보냄') : null);
         if (opts.mustReplace) {

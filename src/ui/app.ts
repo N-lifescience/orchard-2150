@@ -144,6 +144,8 @@ export class App implements Ctx {
     // 저장이 있으면 불러 둔다 (연구 노트가 이번 연대기의 발견을 보여 주도록). 화면은 타이틀.
     if (this.activeSlot && this.game.hasSave()) this.game.load();
 
+    window.history.scrollRestoration = 'manual';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     this.fit();
     window.addEventListener('resize', () => this.fit());
     window.addEventListener('orientationchange', () => this.fit());
@@ -379,7 +381,7 @@ export class App implements Ctx {
     if (step === 'parent-first' || step === 'parent-second') feedback = `지금 ${parents.parentCount} / 2개체 선택했어요.`;
     if (step === 'predict' || step === 'cross') {
       const ids = this.run?.cross.chosenParents ?? [];
-      feedback = parentReason(this.game.plantById(ids[0] ?? ''), this.game.plantById(ids[1] ?? ''));
+      feedback = parentReason(this.game.plantById(ids[0] ?? ''), this.game.plantById(ids[1] ?? ''), false, this.game.plantById);
     }
     if (step === 'observe' && s.prediction) feedback = `실제 관찰: 루비 ${s.prediction.ruby}개체 · 골드 ${s.prediction.gold}개체`;
     if (step === 'select-cards' || step === 'ship') feedback = `현재 ${selectedCards} / ${Math.min(s.maxSelect, s.hand.length)}장 선택 · 출하 ${s.handsLeft}회 남음`;
@@ -607,7 +609,7 @@ export class App implements Ctx {
     const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     if (e.key === 'Escape') {
       if (this.modals.closeTop()) e.preventDefault();
-      else if (this.mode === 'run' && !this.isBusy()) {
+      else if (this.modals.count === 0 && this.mode === 'run' && !this.isBusy()) {
         e.preventDefault();
         this.open.settings();
       }

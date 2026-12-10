@@ -294,7 +294,7 @@ export class ShopView {
       case 'plant': {
         const p = ch.plant;
         return {
-          art: h('div', { class: 'choice__art' }, plantCard(plantView(p, { glasses, subtitle: lineageText(p, (id) => g.plantById(id)) }))),
+          art: h('div', { class: 'choice__art' }, plantCard(plantView(p, { glasses, find: g.plantById, subtitle: lineageText(p, (id) => g.plantById(id)) }))),
           name: p.name,
           sub: `${speciesLabel(p.pheno)} · ${phenoSentence(p.pheno, p.pheno.brix)} · ${lineageText(p, (id) => g.plantById(id))} · ${p.revealed ? '유전자형 공개' : '유전자형 비공개'}`,
         };

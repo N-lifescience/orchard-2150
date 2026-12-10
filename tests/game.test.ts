@@ -440,10 +440,43 @@ describe('게임 흐름', () => {
     expect(plant.origin).toBe('seedling');
     expect(plant.parents).toEqual([a.id, b.id]);
     expect(plant.generation).toBe(2);
-    expect(plant.name).toBe('2세대 선발 1호');
+    expect(plant.name).toBe('1대(F1) 선발 1호');
     expect(plant.pheno.brix).toBe(card.pheno.brix); // +2 는 사라짐
     expect(st.discoveries).toContain('environment');
     expect(st.phase).toBe('shop');
+  });
+
+  it.each([
+    [2, 2, '2대(F2)'],
+    [1, 2, '교배 자손'],
+    [1, 4, '교배 자손'],
+  ])('선발 세대 %i × %i를 %s로 표시한다', (genA, genB, label) => {
+    const { g, st, storage } = newGame(10);
+    const [a, b] = st.garden;
+    a.generation = genA;
+    b.generation = genB;
+    g.chooseCross(a.id, b.id, 'ruby');
+    expect(g.state.phase).toBe('play');
+    st.phase = 'cashout';
+    g.collect();
+    g.select(g.selectOptions().candidates[0].uid);
+    const plant = st.garden.at(-1)!;
+    expect(plant.generation).toBe(Math.max(genA, genB) + 1);
+    expect(plant.name).toBe(`${label} 선발 1호`);
+
+    for (const oldLabel of [`${plant.generation}세대`, `${plant.generation - 1}대(F${plant.generation - 1})`]) {
+      plant.name = `${oldLabel} 선발 1호`;
+      expect(g.save()).toBe(true);
+      const restored = createGame({ storage });
+      expect(restored.load()).toBe(true);
+      expect(restored.plantById(plant.id)?.name).toBe(`${label} 선발 1호`);
+    }
+    plant.name = `${plant.generation}세대 선발 1호`;
+    st.garden = st.garden.filter((p) => p.id !== a.id);
+    expect(g.save()).toBe(true);
+    const restored = createGame({ storage });
+    expect(restored.load()).toBe(true);
+    expect(restored.plantById(plant.id)?.name).toBe(`${plant.generation - 1}대(F${plant.generation - 1}) 선발 1호`);
   });
 
   it('선발: 온실이 가득 차면 replacePlantId 가 있어야 한다', () => {

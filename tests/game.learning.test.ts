@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, deliveryComplete, goalMatches } from '../src/game';
+import { goalHint, unavailableDeliveryGoals } from '../src/game/learning';
+import { inferredPlantColor, predictionExpectation } from '../src/game/prediction';
 import { SAVE_KEY, type StorageLike } from '../src/game/game';
 import { codingSeq, editCoding, parseGenotype, phenotype } from '../src/genetics';
 import type { DeliveryGoal, SeedCard } from '../src/contract/game';
@@ -32,6 +34,59 @@ describe('형질 납품과 수업 재도전', () => {
     while (g.state.phase === 'play') g.play(g.state.hand.slice(0, 5).map((c) => c.uid));
     expect(g.state.phase).toBe('gameover');
     expect(g.state.review?.reason).toContain('필수 형질');
+  });
+
+  it('필수 형질이 손패와 덱 모두에 없으면 출하 없이 재도전을 검토한다', () => {
+    const g = createGame({ storage: null });
+    g.newRun({ seed: 3, mode: 'quick', policy: 'heritage', playStyle: 'learning' });
+    const ruby: DeliveryGoal = { ...goal, id: 'ruby', label: '루비', trait: { color: 'ruby' } };
+    g.state.orders[0].goals = [ruby, goal];
+    const [a, b] = g.state.garden;
+    g.chooseCross(a.id, b.id, 'ruby');
+    expect(unavailableDeliveryGoals(g.state)).toEqual([goal]);
+    g.state.pod.push(card('R:rr'));
+    expect(g.reviewImpossibleOrder()).toBe(false);
+    g.state.pod.pop();
+    const handsLeft = g.state.handsLeft;
+    expect(g.reviewImpossibleOrder()).toBe(true);
+    expect(g.state.phase).toBe('review');
+    expect(g.state.handsLeft).toBe(handsLeft);
+    expect(g.state.review?.hint).toContain('루비 과육에는');
+    expect(g.state.review?.hint).toContain('골드 과육에는');
+    expect(g.retryOrder()).toBe(true);
+    expect(g.state.phase).toBe('cross');
+  });
+
+  it('복합 납품 힌트는 골드와 매끈한 껍질 또는 당도를 함께 다룬다', () => {
+    const smooth = goalHint({ ...goal, trait: { color: 'gold', marked: false } });
+    expect(smooth).toContain('골드');
+    expect(smooth).toContain('매끈한 껍질');
+    const sweet = goalHint({ ...goal, trait: { color: 'gold', minBrix: 16 } });
+    expect(sweet).toContain('골드');
+    expect(sweet).toContain('당도');
+  });
+
+  it('검사하지 않은 F1도 저장을 다시 열면 부모로 Rr을 추론하고 자가수분을 예측한다', () => {
+    const storage = new Memory();
+    const g = createGame({ storage });
+    g.newRun({ seed: 3, mode: 'quick', policy: 'heritage', playStyle: 'learning' });
+    const [a, b] = g.state.garden;
+    g.chooseCross(a.id, b.id, 'ruby');
+    g.play(g.state.hand.slice(0, 3).map((c) => c.uid));
+    g.collect();
+    g.select(g.selectOptions().candidates[0].uid);
+    g.leaveShop();
+    const restored = createGame({ storage });
+    expect(restored.load()).toBe(true);
+    const child = restored.state.garden.find((p) => p.origin === 'seedling')!;
+    expect(child.name).toBe('1대(F1) 선발 1호');
+    expect(child.revealed).toBe(false);
+    expect(inferredPlantColor(child, restored.plantById)).toBe('Rr');
+    expect(predictionExpectation(restored.state, child, child, restored.plantById)?.gold).toBe(.25);
+    restored.chooseCross(child.id, child.id);
+    expect(restored.state.phase).toBe('cross');
+    restored.chooseCross(child.id, child.id, 'ruby');
+    expect(restored.state.prediction?.expected?.gold).toBe(.25);
   });
 
   it('같은 색이 고정된 부모 대신 열성 표현형 부모를 선택하면 납품할 수 있다', () => {

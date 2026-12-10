@@ -241,10 +241,11 @@ export class PracticeCoach {
     this.panel.dataset.place = '';
     const panelHeight = this.panel.getBoundingClientRect().height;
     const availableHeight = Math.max(100, height - panelHeight - margin * 3);
-    // On a short screen, light the card itself; its repeated description can stay below the fold.
-    const focusNode = this.target && this.target.getBoundingClientRect().height > availableHeight
+    const prediction = this.target?.matches('.cross__prediction-actions') ? this.target.closest<HTMLElement>('.cross__prediction') : null;
+    // Light the prompt with its choices. On short screens, light just the card of tall card targets.
+    const focusNode = prediction ?? (this.target && this.target.getBoundingClientRect().height > availableHeight
       ? this.target.querySelector<HTMLElement>('.sa-card') ?? this.target
-      : this.target;
+      : this.target);
     if (this.shouldReveal && focusNode && !this.busy) {
       focusNode.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       if (narrow && this.root.classList.contains('is-responsive')) {
@@ -290,8 +291,8 @@ export class PracticeCoach {
     } else {
       this.frame.hidden = false;
       this.position(this.frame, hole);
-      this.hint.hidden = !this.onLastSentence() || this.step === 'complete' || this.busy;
-      this.frame.classList.toggle('is-below', hole.top < 38);
+      this.hint.hidden = !this.onLastSentence() || this.step === 'complete' || this.busy || (narrow && this.step === 'keep');
+      this.frame.classList.toggle('is-below', prediction !== null || hole.top < 38);
       this.shades.forEach((shade) => { shade.hidden = false; });
       this.position(this.shades[0], { left: 0, top: 0, width, height: hole.top });
       this.position(this.shades[1], { left: 0, top: hole.top + hole.height, width, height: Math.max(0, window.innerHeight - hole.top - hole.height) });

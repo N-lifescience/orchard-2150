@@ -110,7 +110,7 @@ export const CONCEPTS: Record<ConceptId, ConceptDef> = {
     id: 'purebred',
     title: '같은 빛깔, 다른 유전자형',
     body: '다섯 모종의 빛깔이 같아요. 하지만 이 출하만으로 유전자형까지 같다고 볼 수는 없어요.',
-    real: "순계는 자가수분을 거듭해도 관심 형질이 같은 자손을 내는 계통이에요.\n\nRR과 rr을 교배한 1대는 모두 같은 우성 표현형이지만 Rr이에요. 이들을 자가수분하면 다음 대에 RR : Rr : rr이 1 : 2 : 1로 나뉘어요.",
+    real: "RR과 rr을 교배한 1대(F1)는 모두 Rr이라 루비 과육을 맺어요. 이들을 자가수분한 2대(F2)의 유전자형은 RR : Rr : rr = 1 : 2 : 1이에요.",
     standard: '12유전01-01',
   },
   selfing: {

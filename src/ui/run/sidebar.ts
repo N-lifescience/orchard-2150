@@ -24,6 +24,7 @@ export class Sidebar {
   private bossRule: HTMLElement;
   private targetLabel = h('div', { class: 'side__label' });
   private targetEl: HTMLElement;
+  private targetBonus: HTMLElement;
   private rewardEl: HTMLElement;
   private deliveryEl: HTMLElement;
   readonly roundBox: HTMLElement;
@@ -67,6 +68,7 @@ export class Sidebar {
       return h('div', null, h('b', null, o.name), h('div', null, o.client), o.goals?.length ? deliveryGoals(o, ctx.game.state.delivery) : null, o.boss ? h('div', { class: 'tip__rule' }, o.boss.desc) : null);
     });
 
+    this.targetBonus = h('span', { class: 'side__reward', hidden: true }, '(+$2)');
     this.targetEl = h('span', { class: 'side__target-num num' }, '0');
     this.rewardEl = h('span', { class: 'side__reward' });
     this.deliveryEl = h('div', { class: 'side__delivery', 'aria-live': 'polite' });
@@ -100,7 +102,7 @@ export class Sidebar {
       ),
       this.orderBox,
       this.managerEl,
-      h('div', { class: 'side__target', 'data-tutorial': 'goal' }, this.targetLabel, h('div', { class: 'side__target-row' }, this.targetEl, this.rewardEl), this.deliveryEl),
+      h('div', { class: 'side__target', 'data-tutorial': 'goal' }, this.targetLabel, h('div', { class: 'side__target-row' }, h('div', { class: 'side__target-row' }, this.targetEl, this.targetBonus), this.rewardEl), this.deliveryEl),
       this.roundBox,
       h(
         'div',
@@ -158,8 +160,9 @@ export class Sidebar {
       setText(this.bossRule, o.boss ? o.boss.desc : '');
       this.orderBox.dataset.kind = o.kind;
     }
-    setText(this.targetLabel, s.playStyle === 'learning' ? '추가 보상 점수 (+$2)' : '목표 점수');
+    setText(this.targetLabel, s.playStyle === 'learning' && o.goals?.length ? '보너스 점수' : '목표 점수');
     setText(this.targetEl, fmt.score(o.target));
+    this.targetBonus.hidden = !(s.playStyle === 'learning' && o.goals?.length);
     setText(this.rewardEl, `보상 $${o.reward}`);
     setText(this.handsEl, s.handsLeft);
     setText(this.discardsEl, s.discardsLeft);

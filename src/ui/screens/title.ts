@@ -62,6 +62,7 @@ export class TitleScreen {
   private savedCard(slot: RunSlot): HTMLElement {
     const details = runSlotDetails(slot);
     const finished = details.status === 'victory' || details.status === 'gameover';
+    const resumeLabel = finished ? '기록 보기' : details.status === 'review' ? '재도전 준비' : '이어하기';
     const name = slot.brand || '이름 없는 과수원';
     const timestamp = Number.isFinite(new Date(slot.updatedAt).getTime()) ? slot.updatedAt : 0;
     return h('article', { class: 'save-slot' },
@@ -85,7 +86,7 @@ export class TitleScreen {
         h('time', { datetime: new Date(timestamp).toISOString(), class: 'save-slot__date' }, `${savedAt(timestamp)} 저장`),
         h('div', { class: 'save-slot__actions' },
           button('삭제', () => this.confirmRemove(slot.id, slot.brand), { class: 'btn--ghost save-slot__remove', 'aria-label': `${name} 연대기 삭제` }),
-          button(finished ? '기록 보기' : details.status === 'review' ? '재도전 준비' : '이어하기', () => this.onResume(slot.id), { class: 'btn--ghost save-slot__resume', 'aria-label': `${name} ${finished ? '기록 보기' : '이어하기'}` }),
+          button(resumeLabel, () => this.onResume(slot.id), { class: 'btn--ghost save-slot__resume', 'aria-label': `${name} ${resumeLabel}` }),
         ),
       ),
     );
@@ -188,7 +189,7 @@ export class TitleScreen {
     ));
   }
   private pickName(): void {
-    const input = h('input', { type: 'text', class: 'input', maxlength: '12', autocomplete: 'off', spellcheck: 'false', placeholder: TITLE_COPY.namePlaceholder, value: this.ctx.brand, 'aria-describedby': 'brand-hint', 'aria-label': '과수원 이름 (선택)', 'data-autofocus': '' });
+    const input = h('input', { type: 'text', class: 'input', maxlength: '12', autocomplete: 'off', spellcheck: 'false', placeholder: TITLE_COPY.namePlaceholder, 'aria-describedby': 'brand-hint', 'aria-label': '과수원 이름 (선택)', 'data-autofocus': '' });
     const start = () => { this.ctx.brand = saveBrand(input.value); audio.play('play'); this.onStart(this.mode, this.policy, this.playStyle, this.difficulty); };
     input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') start(); });
     const choice = MODES.find((m) => m.id === this.mode)!;

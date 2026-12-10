@@ -1,5 +1,6 @@
 // 출하 화면 (phase 'play') — 무대 + 손패 + 버튼 + 자손 덱. 점수 연출은 ScoreTrace.steps 를 그대로 재생한다.
 import { predictionEvidence, predictionJudgment } from '../../game/prediction';
+import { unavailableDeliveryGoals } from '../../game/learning';
 import { crossRequirementText } from '../../game';
 import { traitBadge } from '../traitBadge';
 import { audio } from '../../audio';
@@ -28,6 +29,7 @@ export class PlayView {
   private previewEl: HTMLElement;
   private predictionEl: HTMLElement;
   private requestEl: HTMLElement;
+  private retryBtn: HTMLButtonElement;
   readonly podBtn: HTMLButtonElement;
   private podCount: HTMLElement;
   private sortBy: 'brix' | 'suit' | null = null;
@@ -46,6 +48,9 @@ export class PlayView {
     this.previewEl = h('div', { class: 'preview', 'aria-live': 'polite' });
     this.predictionEl = h('div', { class: 'play__prediction' });
     this.requestEl = h('div', { class: 'play__request', 'aria-live': 'polite' });
+    this.retryBtn = button('계약 다시 준비', () => {
+      if (!ctx.isBusy()) ctx.game.reviewImpossibleOrder();
+    }, { class: 'btn--ghost', hidden: true });
     this.playBtn = button(h('span', null, '출하'), () => void this.doPlay(), { class: 'btn--play', 'aria-keyshortcuts': 'Enter', title: '출하 (Enter)' });
     this.discardBtn = button(h('span', null, '솎아내기'), () => void this.doDiscard(), { class: 'btn--discard', 'aria-keyshortcuts': 'D', title: '솎아내기 (D)' });
     this.sortBrix = button('당도', () => this.sort('brix'), { class: 'btn--seg', 'aria-pressed': 'false', title: '당도순 정렬 (S)' });
@@ -63,7 +68,7 @@ export class PlayView {
     this.el = h(
       'div',
       { class: 'view view--play' },
-      h('div', { class: 'play__brief' }, this.predictionEl, this.requestEl),
+      h('div', { class: 'play__brief' }, this.predictionEl, this.requestEl, this.retryBtn),
       this.stageRow,
       this.banner,
       this.hand.el,
@@ -98,7 +103,7 @@ export class PlayView {
       const a = s.cross ? this.ctx.game.plantById(s.cross.a) : undefined;
       const b = s.cross ? this.ctx.game.plantById(s.cross.b) : undefined;
       const cold = s.orders[s.orderIdx].boss?.id === 'coldsnap' && !s.jokers.some((j) => j.id === 'climateHouse');
-      const expected = cold ? null : knownColorExpectation(a, b);
+      const expected = cold ? null : knownColorExpectation(a, b, this.ctx.game.plantById);
       replaceChildren(this.predictionEl,
         h('div', { class: 'play__prediction-head' }, h('b', { class: prediction.correct ? 'is-correct' : '' }, predictionJudgment(prediction)), h('span', null, `내 예측: ${chosen}`)),
         h('p', { class: 'play__prediction-evidence' }, predictionEvidence(prediction)),
@@ -133,6 +138,8 @@ export class PlayView {
     const sel = this.hand.selectedInOrder();
     const busy = this.ctx.isBusy() || s.phase !== 'play';
     const order = s.orders[s.orderIdx];
+    this.retryBtn.hidden = unavailableDeliveryGoals(s).length === 0;
+    this.retryBtn.disabled = busy;
     this.requestEl.hidden = !order.goals?.length && !order.requestedColor;
     if (order.goals?.length) {
       const cards = s.hand.filter((c) => sel.includes(c.uid));

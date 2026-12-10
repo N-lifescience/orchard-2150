@@ -7,9 +7,9 @@ import { traitBadge } from './traitBadge';
 import { knownColorExpectation } from '../game/prediction';
 export { knownColorExpectation, colorExpectationText } from '../game/prediction';
 
-export function parentReason(a: Plant | undefined, b: Plant | undefined, predicted = false): string {
+export function parentReason(a: Plant | undefined, b: Plant | undefined, predicted = false, find?: (id: string) => Plant | undefined): string {
   if (!a || !b) return '부모를 고른 뒤 공개된 유전자형으로 자손의 과육색을 예상해 보세요.';
-  const expectation = knownColorExpectation(a, b);
+  const expectation = knownColorExpectation(a, b, find);
   if (expectation) return crossGuidance(predicted, [expectation.a, expectation.b], `${expectation.a} × ${expectation.b} → ${expectation.offspring}`);
   if (!a.revealed || !b.revealed) return "유전자형을 모르는 부모가 있어요. 루비 겉모습만으로 RR인지 Rr인지 구별할 수 없어요. 검사하거나 자손을 관찰해 좁혀 보세요.";
   return "공개된 부모의 배수성과 편집 상태를 확인하세요. 이 교배에는 2배체 RR, Rr, rr 예시를 그대로 적용할 수 없어요.";
@@ -86,7 +86,7 @@ export function selectedGoalText(order: OrderInfo, delivery: Record<string, numb
 }
 
 /** Eligibility stays separate from rendering so unsupported contracts never show a helper. */
-export function canUseThinking(s: Pick<import('../contract/game').RunState, 'mode' | 'orders' | 'orderIdx'>, a: Plant | undefined, b: Plant | undefined): boolean {
-  return !!knownColorExpectation(a, b) && a?.genome.species === 'lumi' &&
+export function canUseThinking(s: Pick<import('../contract/game').RunState, 'mode' | 'orders' | 'orderIdx'>, a: Plant | undefined, b: Plant | undefined, find?: (id: string) => Plant | undefined): boolean {
+  return !!knownColorExpectation(a, b, find) && a?.genome.species === 'lumi' &&
     !s.mode.startsWith('unit-') && !(s.orders[s.orderIdx].goals ?? []).some((g) => g.trait.seedless !== undefined || g.trait.euploid !== undefined || g.trait.knockout || g.trait.sex || g.trait.species === 'stella');
 }

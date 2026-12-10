@@ -27,7 +27,7 @@ export function openGreenhouse(ctx: Ctx): void {
         h(
           'article',
           { class: 'gh__item' },
-          h('div', { class: 'gh__card' }, plantCard(plantView(p, { glasses }))),
+          h('div', { class: 'gh__card' }, plantCard(plantView(p, { glasses, find: ctx.game.plantById }))),
           h(
             'div',
             { class: 'gh__text' },
@@ -63,7 +63,7 @@ export function openOrders(ctx: Ctx): void {
           h('div', { class: 'orderbox__client' }, dossier(o.client, 48)),
           o.goals?.length ? deliveryGoals(o, i === s.orderIdx ? s.delivery : {}, true) : null,
           o.requestedColor ? traitBadge({ color: o.requestedColor }, `${o.requestedColor === 'ruby' ? '루비' : '골드'} 과육 출하 시 +$2`) : null,
-          h('div', { class: 'orderbox__target' }, h('span', { class: 'side__label' }, s.playStyle === 'learning' ? '추가 보상 점수 (+$2)' : '목표'), h('b', { class: 'num' }, fmt.score(o.target))),
+          h('div', { class: 'orderbox__target' }, h('span', { class: 'side__label' }, s.playStyle === 'learning' && o.goals?.length ? '보너스 점수' : '목표'), h('b', { class: 'num' }, `${fmt.score(o.target)}${s.playStyle === 'learning' && o.goals?.length ? ' (+$2)' : ''}`)),
           h('div', { class: 'orderbox__reward' }, `보상 $${o.reward}`),
           o.boss ? h('p', { class: 'orderbox__rule' }, o.boss.desc) : null,
           i < s.orderIdx ? h('div', { class: 'orderbox__stamp' }, '완료') : i === s.orderIdx ? h('div', { class: 'orderbox__stamp is-now' }, '지금') : null,
@@ -102,7 +102,7 @@ export function openPod(ctx: Ctx): void {
       ) : null,
       h(
         'div',
-        { class: 'podv__grid', role: 'table', 'aria-label': '빛깔별 당도 분포', style: { '--cols': cols.length + (hasMale ? 1 : 0) } },
+        { class: ['podv__grid', hasMale && 'podv__grid--male'], tabindex: '0', role: 'table', 'aria-label': '빛깔별 당도 분포', style: { '--cols': cols.length } },
         h('div', { class: 'podv__row podv__row--head', role: 'row' }, h('span', { class: 'podv__h', role: 'columnheader' }, '빛깔 \\ 당도'), ...cols.map((b) => h('span', { class: 'podv__h num', role: 'columnheader' }, String(b))), hasMale ? h('span', { class: 'podv__h', role: 'columnheader' }, '수그루') : null, h('span', { class: 'podv__h', role: 'columnheader' }, '합')),
         ...SUITS.map((su, si) =>
           h(

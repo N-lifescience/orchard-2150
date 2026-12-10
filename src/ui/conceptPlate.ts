@@ -11,11 +11,13 @@ export const CONCEPT_PICTURES: Record<ConceptId, string> = {
   dominanceMolecular: 'trait-flesh-ruby', lmo: 'trait-glow', geneFlow: 'concept-cross', clone: 'concept-clone',
 };
 /** Small exact diagrams; no chromosome count or probability is inferred from art. */
-export function conceptDiagram(id: ConceptId): HTMLElement {
-  if (id === 'segregation' || id === 'selfing') return h('table', { class: 'concept-diagram', 'aria-label': 'Rr × Rr의 정상 감수분열 기대 조합' },
-    h('caption', null, 'Rr × Rr: 정상 감수분열 기대 조합'),
+export function conceptDiagram(id: ConceptId, opts: { blank?: boolean } = {}): HTMLElement {
+  // blank: 확인 질문 전 쪽에서는 칸을 비워 답(비율)을 셀 수 없게 한다. 채운 표는 맞힌 뒤 보인다.
+  if (id === 'segregation' || id === 'selfing') return h('table', { class: 'concept-diagram', 'aria-label': opts.blank ? 'Rr × Rr의 정상 감수분열 기대 조합, 빈 칸' : 'Rr × Rr의 정상 감수분열 기대 조합' },
+    h('caption', null, opts.blank ? 'Rr × Rr: 칸을 채워 보세요' : 'Rr × Rr: 정상 감수분열 기대 조합'),
     h('thead', null, h('tr', null, h('th', null, '×'), h('th', null, 'R'), h('th', null, 'r'))),
     h('tbody', null, ...['R', 'r'].map((row) => h('tr', null, h('th', { scope: 'row' }, row), ...['R', 'r'].map((col) => {
+      if (opts.blank) return h('td', { class: 'concept-diagram__blank' }, '?');
       const geno = [row, col].sort().join('');
       return h('td', null, geno, traitBadge({ color: geno === 'rr' ? 'gold' : 'ruby' }, geno === 'rr' ? '골드' : '루비', false));
     })))));
@@ -40,8 +42,8 @@ export function conceptDiagram(id: ConceptId): HTMLElement {
   };
   return h('div', { class: 'concept-diagram' }, ...lines[id].map((line) => h('p', null, line)));
 }
-export function conceptPicture(id: ConceptId): HTMLElement {
+export function conceptPicture(id: ConceptId, opts: { blank?: boolean } = {}): HTMLElement {
   // Molecular processes and chromosome numbers use exact HTML diagrams only.
   const picture = ['nondisjunction', 'transcription', 'stopCodon', 'synonymous', 'frameshift'].includes(id) ? null : explainImage(CONCEPT_PICTURES[id]);
-  return h('div', { class: 'concept-plate' }, picture, conceptDiagram(id));
+  return h('div', { class: 'concept-plate' }, picture, conceptDiagram(id, opts));
 }

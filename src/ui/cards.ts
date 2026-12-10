@@ -3,6 +3,7 @@ import type { CardView } from '../contract/art';
 import type { Plant, RunState, SeedCard } from '../contract/game';
 import type { Genome, LocusId, Phenotype } from '../contract/genetics';
 import { SPECIES, describeGenotype, inferableLoci } from '../genetics';
+import { inferredPlantColor } from '../game/prediction';
 import { hashStr } from './fmt';
 
 export function artSeedOf(id: string): number {
@@ -56,6 +57,7 @@ export function partialGenotype(g: Genome): string | null {
 export interface ViewOpts {
   /** 멘델의 안경 비법이 있는가 */
   glasses: boolean;
+  inferredColor?: string | null;
 }
 
 export function hasGlasses(s: Pick<RunState, 'jokers'>): boolean {
@@ -71,7 +73,7 @@ export function seedView(c: SeedCard, o: ViewOpts): CardView {
     brixShown: c.pheno.sex === 'M' ? null : b,
     brixMod: c.brixMod,
     genotypeText: c.revealed ? describeGenotype(c.genome) : null,
-    partialGenotype: !c.revealed && o.glasses ? partialGenotype(c.genome) : null,
+    partialGenotype: c.revealed ? null : o.inferredColor ? `${o.inferredColor} (추론 가능)` : o.glasses ? partialGenotype(c.genome) : null,
     debuffed: c.debuffed,
     edited: c.edited,
   };
@@ -81,15 +83,16 @@ export function lineageText(p: Plant, find: (id: string) => Plant | undefined): 
   if (p.origin === 'starter') return '처음부터 온실에 있던 개체';
   if (p.origin === 'market') return '시장에서 들인 품종';
   const parents = p.parents;
-  if (!parents) return `${p.generation}세대`;
+  if (!parents) return p.name;
   const a = find(parents[0])?.name ?? '떠나보낸 개체';
   const b = find(parents[1])?.name ?? '떠나보낸 개체';
   if (p.origin === 'clone') return `${a}의 클론`;
-  if (parents[0] === parents[1]) return `${a} 자가수분 · ${p.generation}세대`;
-  return `${a} × ${b} · ${p.generation}세대`;
+  if (parents[0] === parents[1]) return `${a} 자가수분`;
+  return `${a} × ${b}`;
 }
 
-export function plantView(p: Plant, o: ViewOpts & { subtitle?: string }): CardView {
+export function plantView(p: Plant, o: ViewOpts & { subtitle?: string; find?: (id: string) => Plant | undefined }): CardView {
+  const inferred = p.revealed ? null : inferredPlantColor(p, o.find);
   return {
     uid: p.id,
     pheno: p.pheno,
@@ -97,7 +100,7 @@ export function plantView(p: Plant, o: ViewOpts & { subtitle?: string }): CardVi
     brixShown: p.pheno.sex === 'M' ? null : p.pheno.brix,
     brixMod: 0,
     genotypeText: p.revealed ? describeGenotype(p.genome) : null,
-    partialGenotype: !p.revealed && o.glasses ? partialGenotype(p.genome) : null,
+    partialGenotype: inferred ? `${inferred} (추론 가능)` : !p.revealed && o.glasses ? partialGenotype(p.genome) : null,
     debuffed: false,
     title: p.name,
     subtitle: o.subtitle,

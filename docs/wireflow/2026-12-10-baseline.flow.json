@@ -1,0 +1,2137 @@
+{
+  "id": "orchard-2150-playtest-1210",
+  "title": "오차드 2150 · 학생 플레이 점검 (운영본 fb9f8e8)",
+  "goal": "학생이 처음 들어와 튜토리얼 첫 계약을 끝내고, 교배와 납품으로 시즌 1을 마친다. 잘못 교배해도 원인을 읽고 같은 계약을 다시 준비하며, 새로고침해도 이어 하고, 끝 화면에서 돌아보기를 적는다.",
+  "source": "운영 주소 https://n-lifescience.github.io/orchard-2150/ 를 2026-12-10 Playwright로 직접 플레이(390×844 휴대폰, 1280×800 PC, 320·768 배치 확인). 저장소 /Volumes/T7/Projects/seed-atelier-2150 (main = origin/main = fb9f8e8, 운영 배포와 같은 커밋). README.md, docs/GDD.md, src/ui/*.",
+  "device": "mobile",
+  "start": "intro-film",
+  "entries": [
+    "title-saved",
+    "challenge-nored"
+  ],
+  "stages": [
+    "처음 들어오기",
+    "튜토리얼 첫 계약",
+    "계약 이어 하기와 재도전",
+    "홈과 저장",
+    "도전 실패와 돌아보기"
+  ],
+  "vars": {
+    "ships": 6,
+    "delivered": 0,
+    "attempt": 1,
+    "tutorialDone": false,
+    "settingsStacked": false,
+    "brand": "튜토리얼 과수원",
+    "slots": 1,
+    "at": "cashout",
+    "reflection": "",
+    "prediction": "루비 확률이 높아요"
+  },
+  "screens": [
+    {
+      "id": "intro-film",
+      "number": "01.01",
+      "title": "소개 영상 (첫 방문)",
+      "stage": 0,
+      "origin": "source",
+      "body": "2120 클론 붕괴부터 2150 발렌시아까지 30초 영상이 자동으로 나와요.",
+      "brief": "처음 접속하면 소개 영상 → 서막 대화 → 첫 계약이 곧 튜토리얼(src/ui/app.ts:167-173).",
+      "uxConditions": [
+        "intro-seen 저장이 없을 때만 자동 재생돼요. 홈의 「소개 영상 다시 보기」로 다시 볼 수 있어요.",
+        "건너뛰면 intro.mp4 요청이 중단돼요(오류 아님)."
+      ],
+      "ui": {
+        "bar": "ORCHARD 2150",
+        "blocks": [
+          {
+            "type": "visual",
+            "label": "소개 영상: 메마른 클론 과수원, 「품종 1 · 클론 / 모든 과수원 · 같은 유전자형」 자막",
+            "aspect": "portrait",
+            "theme": "warm"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "skip-film",
+          "label": "건너뛰기",
+          "to": "prologue"
+        }
+      ]
+    },
+    {
+      "id": "prologue",
+      "number": "01.02",
+      "title": "서막 · 문 닫은 과수원 (7쪽)",
+      "stage": 0,
+      "origin": "source",
+      "body": "해설, 레아 모레노, 엘레나의 노트가 한 줄씩 말해요. 1 / 7 … 7 / 7.",
+      "uxConditions": [
+        "첫 방문의 서막에는 「계속」만 있고 건너뛰기와 대화 기록이 없어요. 새 연대기에서 다시 볼 때는 건너뛰기가 생겨요.",
+        "PC 1280에서 왼쪽 위 「서막」 글자가 모서리 테두리 선과 겹쳐요(shots/p02-prologue.png)."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "visual",
+            "label": "레아가 온실 문을 여는 그림",
+            "aspect": "portrait",
+            "theme": "warm"
+          },
+          {
+            "type": "text",
+            "label": "2150년 발렌시아, 문을 닫은 과수원 오차드에는 불이 꺼져 있어요."
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "light",
+          "label": "계속 ×6 → 온실 불 켜기 (짧은 영상 건너뛰기)",
+          "to": "season-story"
+        }
+      ]
+    },
+    {
+      "id": "season-story",
+      "number": "01.03",
+      "title": "시즌 1 · 금고가 열리던 날 (5쪽)",
+      "stage": 0,
+      "origin": "source",
+      "body": "할머니의 씨앗 봉투 두 개: 루비 RR, 골드 rr 순계. 동네 주문부터 맡아요.",
+      "ui": {
+        "blocks": [
+          {
+            "type": "text",
+            "label": "엘레나의 노트: 루비 RR, 골드 rr — 자가수분을 거듭해 고정한 순계."
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "take-order",
+          "label": "첫 주문 받기",
+          "to": "client-brief"
+        }
+      ]
+    },
+    {
+      "id": "client-brief",
+      "number": "02.01",
+      "title": "의뢰인이 찾아왔어요 (4~5쪽)",
+      "stage": 1,
+      "origin": "source",
+      "body": "의뢰인이 필요한 형질, 추가 보상, 기본 보상과 보너스 기준 점수를 한 줄씩 말해요.",
+      "brief": "의뢰 대화는 닫기 단추가 없는 창(dismissable: false, src/ui/run/client.ts:69-70).",
+      "uxConditions": [
+        "Esc를 누르면 대화가 닫히지 않고 설정 창이 그 위에 겹쳐 열려요(src/ui/app.ts:608-613, shots/m42-esc-settings-over-client.png).",
+        "재도전할 때도 같은 대화를 1쪽부터 다시 넘겨야 해요(shots/m41-retry.png).",
+        "의뢰인 사진은 포도송이를 들고 있어요. 게임 작물 「루미」와 달라 보여요."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "visual",
+            "label": "의뢰인 사진(니콜라 코스타, 포도송이)",
+            "aspect": "wide",
+            "theme": "warm"
+          },
+          {
+            "type": "text",
+            "label": "그림 속 형질이 있는 모종을 부탁드려요. 루비 과육 3개체"
+          },
+          {
+            "type": "notice",
+            "label": "필수 납품을 채우면 기본 보상 $3를 드려요. 300점 이상이면 $2를 더 드려요."
+          },
+          {
+            "type": "toggle",
+            "label": "설정 창이 대화 위에 겹쳐 있음 (Esc로 연 상태)",
+            "field": "settingsStacked"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "accept",
+          "label": "의뢰 맡기, 주문서 펼치기",
+          "to": "tut-parents",
+          "when": {
+            "tutorialDone": false
+          }
+        },
+        {
+          "id": "accept-later",
+          "label": "의뢰 맡기, 주문서 펼치기",
+          "to": "cross-gold",
+          "when": {
+            "tutorialDone": true
+          }
+        },
+        {
+          "id": "press-esc",
+          "label": "Esc 키 (설정 창이 대화 위에 겹쳐 열림)",
+          "kind": "secondary",
+          "to": "client-brief",
+          "set": {
+            "settingsStacked": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "tut-parents",
+      "number": "02.03",
+      "title": "튜토리얼 1~2 / 12 · 부모 고르기",
+      "stage": 1,
+      "origin": "source",
+      "body": "레아: RR인 할머니의 루비 별을 눌러 주세요 → rr인 할머니의 골드를 눌러 주세요. 빛나는 곳 말고 다른 카드는 눌리지 않아요.",
+      "uxConditions": [
+        "HUD 목표 칸 이름이 「추가 보상 점수 (+$2) 300」이에요. 수업 모드에서 점수는 보너스뿐인데 README·GDD는 「목표 점수와 형질을 모두 채워야 완료」라고 적어요(README.md:3, docs/GDD.md:7 ↔ src/game/game.ts:635-638).",
+        "PC에서 마우스가 카드 위에 있으면 카드 설명 풍선이 「여기를 눌러 주세요」 표를 가려요(shots/p07-parent-first.png)."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "엘레나 로시의 루비 별",
+                "value": "RR SS bb · 14°Bx"
+              },
+              {
+                "label": "엘레나 로시의 골드",
+                "value": "rr ss bb · 13°Bx"
+              },
+              {
+                "label": "레아 모레노의 루비",
+                "value": "유전자형 · 검사 전"
+              },
+              {
+                "label": "마테오 비앙키의 향기",
+                "value": "유전자형 · 검사 전"
+              }
+            ]
+          },
+          {
+            "type": "notice",
+            "label": "레아 모레노 1 / 12 · RR인 할머니의 루비 별을 눌러 주세요."
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "pick-parents",
+          "label": "루비 별 → 골드 차례로 누르기",
+          "to": "tut-helper"
+        },
+        {
+          "id": "exit-tutorial",
+          "label": "튜토리얼 나가기",
+          "kind": "secondary",
+          "to": "tut-exit"
+        }
+      ]
+    },
+    {
+      "id": "tut-exit",
+      "number": "02.04",
+      "title": "튜토리얼 안내를 끝낼까요?",
+      "stage": 1,
+      "origin": "source",
+      "body": "지금까지의 교배, 보상, 모종은 이 과수원에 남아요. 홈의 「튜토리얼」에서 언제든 다시 시작할 수 있어요.",
+      "ui": {
+        "overlay": "tut-parents"
+      },
+      "actions": [
+        {
+          "id": "keep-guide",
+          "label": "안내 계속 보기",
+          "kind": "close",
+          "to": "tut-parents"
+        },
+        {
+          "id": "end-guide",
+          "label": "안내만 끝내기",
+          "to": "cross-free",
+          "set": {
+            "tutorialDone": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "tut-helper",
+      "number": "02.05",
+      "title": "생각 도우미 (자동으로 열림)",
+      "stage": 1,
+      "origin": "source",
+      "body": "부모 1: RR, 부모 2: rr. 각 부모의 조각 두 칸을 고르고, 만나는 칸을 눌러 Rr 루비 4칸을 채워요.",
+      "uxConditions": [
+        "RR 부모에 r을 고르면 「이 부모의 유전자형에는 r이 없어요.」라고 알려 줘요(맞는 피드백).",
+        "네 칸을 다 채워도 안내 문장은 「고른 조각끼리 만나는 칸을 눌러 보세요.」 그대로예요. 「모두 Rr → 루비 100%」 같은 마무리 문장이 없어요(src/ui/thinkingHelper.ts:10-15)."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "R × r",
+                "value": "Rr 루비"
+              },
+              {
+                "label": "R × r",
+                "value": "Rr 루비"
+              },
+              {
+                "label": "R × r",
+                "value": "Rr 루비"
+              },
+              {
+                "label": "R × r",
+                "value": "Rr 루비"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "close-helper",
+          "label": "× 닫기",
+          "kind": "close",
+          "to": "tut-predict"
+        }
+      ]
+    },
+    {
+      "id": "tut-predict",
+      "number": "02.06",
+      "title": "튜토리얼 3~4 / 12 · 예측하고 교배",
+      "stage": 1,
+      "origin": "source",
+      "body": "자손은 어느 과육색이 나올 확률이 높을까요? 맞히면 솎아내기 +1, 틀려도 벌점 없음.",
+      "uxConditions": [
+        "틀린 예측(골드 확률이 높아요)도 고를 수 있고, 교배 뒤 「예측과 기대 확률이 달라요」로 비교해 줘요(shots/m17-after-cross.png).",
+        "예측은 R 자리만 다뤄요. 부모 중 하나라도 유전자형이 「검사 전」이면 예측 칸이 아예 나오지 않아요."
+      ],
+      "ui": {
+        "choiceLabel": "자손의 과육색",
+        "blocks": [
+          {
+            "type": "radio",
+            "label": "예측",
+            "field": "prediction",
+            "options": [
+              "루비 확률이 높아요",
+              "골드 확률이 높아요",
+              "같은 확률이에요"
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "predict-and-cross",
+          "label": "루비 확률이 높아요 → 교배하기",
+          "to": "tut-observe"
+        }
+      ]
+    },
+    {
+      "id": "tut-observe",
+      "number": "02.07",
+      "title": "튜토리얼 5 / 12 · 예측과 관찰 비교",
+      "stage": 1,
+      "origin": "source",
+      "body": "기대 확률 루비 100%, 골드 0%. 실제 52개체: 루비 52, 골드 0. (RR × rr → 모두 Rr, 과학 내용 맞음)",
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "기대",
+                "value": "루비 100% · 골드 0%"
+              },
+              {
+                "label": "실제 52개체",
+                "value": "루비 52 · 골드 0"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "open-pod",
+          "label": "자손 덱 열기 (44 / 52개체)",
+          "to": "tut-pod"
+        }
+      ]
+    },
+    {
+      "id": "tut-pod",
+      "number": "02.08",
+      "title": "자손 덱 표 (빛깔 × 당도)",
+      "stage": 1,
+      "origin": "source",
+      "body": "남은 44개체의 빛깔·무늬별 당도 분포 표.",
+      "uxConditions": [
+        "390 폭에서 당도 머리글 10~20이 「1/0」처럼 두 줄로 세로로 쪼개지고, 칸 속 16도 「1/6」으로 쪼개져요(shots/m20-pod.png). 원인: src/styles/main.css:702 의 열 폭(150px + 1fr×13 + 44px)에 휴대폰 규칙이 없음. 예전 규칙은 쓰지 않는 src/styles/responsive.css:271-272 에만 있어요."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "루비·무늬",
+                "value": "44"
+              },
+              {
+                "label": "루비·민무늬",
+                "value": "0"
+              },
+              {
+                "label": "골드·무늬",
+                "value": "0"
+              },
+              {
+                "label": "골드·민무늬",
+                "value": "0"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "close-sort",
+          "label": "닫고 「당도」로 정렬",
+          "to": "tut-hand"
+        }
+      ]
+    },
+    {
+      "id": "tut-hand",
+      "number": "02.09",
+      "title": "튜토리얼 7~8 / 12 · 다섯 장 골라 출하",
+      "stage": 1,
+      "origin": "source",
+      "body": "빛나는 다섯 장을 고르고 「출하」. 계약마다 출하 횟수가 정해져 있어요.",
+      "uxConditions": [
+        "390·320 폭에서 「장인의 비법」 다섯째 칸이 다음 줄로 넘어가 「연구 시약」 칸 밑에 깔려요. 보이는 높이 11px, 가운데를 누르면 연구 시약 제목이 눌려요(shots/m66-joker-overlap.png, shots/s02-run.png). 원인: src/styles/hud.css:642-644 의 줄바꿈 규칙을 hud.css:916 의 height: 82px 가 다시 덮음."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "남은 출하",
+                "value": "{{ships}}"
+              },
+              {
+                "label": "필수 납품",
+                "value": "루비 과육 {{delivered}}/3"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "ship-tut",
+          "label": "다섯 장 골라 출하",
+          "to": "tut-note",
+          "set": {
+            "delivered": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "tut-note",
+      "number": "02.10",
+      "title": "엘레나의 노트 · 빈칸이 채워졌어요 (11쪽)",
+      "stage": 1,
+      "origin": "source",
+      "body": "같은 빛깔, 다른 유전자형. 메모·핵심·왜 중요한가·낱말 뜻·외우기 요령·오해 바로잡기·실제 과학·확인 질문·성취기준.",
+      "uxConditions": [
+        "첫 출하 직후 코치가 「보상 받기를 눌러 주세요」라고 하는 동안 11쪽짜리 노트가 그 위에 떠요.",
+        "같은 문장 「순계는 자가수분을 거듭해도…」가 1·3·8쪽에 세 번 나와요.",
+        "9쪽 「실제 과학에서는」이 「RR : Rr : rr이 1 : 2 : 1」을 먼저 알려 주고, 바로 다음 10쪽 확인 질문이 그 답을 물어요(src/game/content.ts:113).",
+        "2쪽 「이 출하만으로 유전자형까지 같다고 볼 수는 없어요」는 일반론으로는 맞지만, 방금 RR × rr로 만든 자손은 모두 Rr이라 학생이 헷갈릴 수 있어요."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "notice",
+            "label": "고른 빛깔은 시작일 뿐, 몇 대를 이어 봐야 순계다."
+          },
+          {
+            "type": "text",
+            "label": "루비 표현형: RR 또는 Rr · 같은 표현형 ≠ 순계의 증거"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "keep-note",
+          "label": "노트에 끼워 두기",
+          "to": "tut-cashout"
+        }
+      ]
+    },
+    {
+      "id": "tut-cashout",
+      "number": "02.11",
+      "title": "계약 정산서",
+      "stage": 1,
+      "origin": "source",
+      "body": "획득 2,912점 / 목표 300점, 루비 과육 3/3. 보상 내역 $12.",
+      "uxConditions": [
+        "튜토리얼(새싹)에서는 목표 300점의 열 배 가까이 나와 점수 목표가 의미 없게 느껴져요. 균일성 검사 계약에서는 64 / 600으로 반대예요."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "지역 납품 보상",
+                "value": "+$3"
+              },
+              {
+                "label": "점수 목표 달성 보너스",
+                "value": "+$2"
+              },
+              {
+                "label": "의뢰한 빛깔 출하 보너스",
+                "value": "+$2"
+              },
+              {
+                "label": "남은 출하 5개",
+                "value": "+$5"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "collect",
+          "label": "보상 $12 받기",
+          "to": "tut-select"
+        }
+      ]
+    },
+    {
+      "id": "tut-select",
+      "number": "02.12",
+      "title": "선발 — 한 개체를 골라요",
+      "stage": 1,
+      "origin": "source",
+      "body": "이번 주문에서 본 모종 중 한 개체가 다음 교배의 부모가 돼요. 온실 4/6.",
+      "uxConditions": [
+        "들인 개체 이름이 「2세대 선발 1호」예요. 노트와 확인 질문은 같은 개체를 「RR × rr 1대(F1)」라고 불러 세대 용어가 엇갈려요(src/game/game.ts:1166).",
+        "RR × rr에서 나온 개체라 Rr이 확실한데도 다음 계약에서 「유전자형 · 검사 전」, 「RR인지 Rr인지 구별할 수 없어요」로 나오고 예측 칸이 사라져요."
+      ],
+      "actions": [
+        {
+          "id": "keep-plant",
+          "label": "첫 카드 고르고 온실에 들이기",
+          "to": "tut-shop"
+        }
+      ]
+    },
+    {
+      "id": "tut-shop",
+      "number": "02.13",
+      "title": "상점",
+      "stage": 1,
+      "origin": "source",
+      "body": "비법(왼쪽부터 자동 발동), 시약(일회용), 묶음, 증축. 다음 주문 미리 보기.",
+      "actions": [
+        {
+          "id": "next-order",
+          "label": "다음 주문",
+          "to": "tut-done",
+          "when": {
+            "tutorialDone": false
+          }
+        },
+        {
+          "id": "next-order-free",
+          "label": "다음 주문",
+          "to": "client-brief",
+          "when": {
+            "tutorialDone": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "tut-done",
+      "number": "02.14",
+      "title": "튜토리얼 12 / 12 · 마무리",
+      "stage": 1,
+      "origin": "source",
+      "tone": "success",
+      "body": "저장하고 쉬려면 홈을 누르세요. 이제 이 과수원을 이어 가거나 새로 시작해요.",
+      "actions": [
+        {
+          "id": "continue-here",
+          "label": "이 과수원에서 계속하기",
+          "to": "cross-gold",
+          "set": {
+            "tutorialDone": true,
+            "delivered": 0,
+            "ships": 6
+          }
+        },
+        {
+          "id": "new-orchard",
+          "label": "새 과수원 시작",
+          "kind": "secondary",
+          "to": "wiz-difficulty",
+          "set": {
+            "tutorialDone": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross-free",
+      "number": "02.15",
+      "title": "첫 계약 · 안내 없이 교배",
+      "stage": 1,
+      "origin": "source",
+      "body": "튜토리얼 안내만 끝낸 상태. 같은 첫 계약(루비 3개체)을 스스로 교배해요.",
+      "actions": [
+        {
+          "id": "free-cross",
+          "label": "RR × rr 교배하고 루비 출하",
+          "to": "tut-cashout",
+          "set": {
+            "delivered": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross-gold",
+      "number": "03.01",
+      "title": "도시 계약 · 골드 과육 3개체",
+      "stage": 2,
+      "origin": "source",
+      "body": "같은 종 두 개체를 고르거나 한 개체를 골라 자가수분하세요. 시도 {{attempt}}차.",
+      "uxConditions": [
+        "온실이 4개를 넘으면 쪽을 넘겨야 다섯째 개체가 보여요(온실 다음 쪽).",
+        "유전자형을 모르는 부모를 고르면 예측 칸 없이 바로 교배할 수 있어요."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "필수 납품",
+                "value": "골드 과육 {{delivered}}/3"
+              },
+              {
+                "label": "남은 출하",
+                "value": "{{ships}}"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "self-gold",
+          "label": "골드(rr) 자가수분 · 골드 예측 · 자가수분 시작",
+          "to": "play-ok"
+        },
+        {
+          "id": "wrong-cross",
+          "label": "루비 별(RR) × 마테오(Rr) 교배",
+          "kind": "secondary",
+          "to": "play-nogold"
+        },
+        {
+          "id": "home-run",
+          "label": "홈",
+          "kind": "back",
+          "to": "title-saved",
+          "set": {
+            "at": "cross"
+          }
+        }
+      ]
+    },
+    {
+      "id": "play-nogold",
+      "number": "03.02",
+      "title": "골드가 나올 수 없는 자손 (모두 루비)",
+      "stage": 2,
+      "origin": "source",
+      "tone": "error",
+      "body": "자손 52개체가 모두 루비예요. 이 계약에서는 다시 교배할 수 없고, 출하와 솎아내기만 남아요.",
+      "brief": "GDD: 수업 모드는 실패 원인과 미달 조건을 보여 주고 같은 계약을 다시 준비한다.",
+      "uxConditions": [
+        "남은 출하를 모두 써야(새싹 6번, 열매 5번) 재도전 화면이 열려요. 「다시 준비」나 「포기」 단추가 없어요(src/game/game.ts:1045-1047, src/ui/run/play.ts:49-52).",
+        "필요한 형질이 자손 덱에 하나도 없다는 것을 게임은 알 수 있지만(자손 덱 표 골드 0), 학생에게 알려 주지 않아요."
+      ],
+      "actions": [
+        {
+          "id": "ship-out",
+          "label": "남은 출하를 다 쓸 때까지 출하 (6번)",
+          "to": "review-mobile",
+          "set": {
+            "ships": 0,
+            "at": "review"
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-mobile",
+      "number": "03.03",
+      "title": "재도전 화면 · 휴대폰 390",
+      "stage": 2,
+      "origin": "source",
+      "tone": "error",
+      "body": "레아 모레노의 계약 검토 · 1차 시도. 「충족하지 못한 조건」과 「다음 시도에서 바꿀 것」 두 칸이 각각 폭 104px로 나란히 서요.",
+      "brief": "GDD: 수업 모드는 실패 원인과 미달 조건을 보여 주고 같은 계약을 다시 준비한다(docs/GDD.md:9).",
+      "uxConditions": [
+        "두 칸이 104px 폭, 높이 438px 안에서 따로 스크롤돼요(내용 854px·959px). 「충족하/지 못한」, 「써/었어요」처럼 한두 음절씩 줄이 바뀌고 점수와 힌트 끝이 잘려요(shots/m39.png).",
+        "「엘레나의 노트 보기」 단추는 오른쪽 칸 스크롤 아래쪽에 58px 폭으로 숨어 있어요.",
+        "원인: src/styles/feedback.css:10-13 의 padding 36px 80px · 2열 · max-height 440px 가 휴대폰에도 그대로 적용. 휴대폰 규칙은 쓰지 않는 src/styles/responsive.css:296-305 에만 있고, src/styles/ui.css 는 이 파일을 불러오지 않아요. PC 1280에서는 정상(shots/p19-review.png).",
+        "골드·매끈한 껍질(rr ss) 계약에서 실패해도 힌트는 골드(R) 이야기만 해요(src/game/learning.ts:43, shots/m65-review2.png)."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "충족하지 못한 조건",
+                "value": "출하를 다 썼어요. 골드 과육 0/3"
+              },
+              {
+                "label": "다음 시도에서 바꿀 것",
+                "value": "골드 부모의 자가수분이나 r을 가진 부모끼리의 교배를 비교해 보세요."
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "retry",
+          "label": "이 계약 다시 준비",
+          "to": "client-retry",
+          "set": {
+            "attempt": 2,
+            "ships": 7
+          }
+        },
+        {
+          "id": "home-from-review",
+          "label": "홈으로",
+          "kind": "secondary",
+          "to": "title-saved",
+          "set": {
+            "at": "review"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notes-from-review",
+      "number": "03.04",
+      "title": "엘레나의 노트 (재도전 화면에서)",
+      "stage": 2,
+      "origin": "source",
+      "body": "발견한 개념 쪽을 성취기준별로 다시 읽어요. PC에서는 재도전 화면 오른쪽 칸 아래 단추로 열려요.",
+      "ui": {
+        "overlay": "review-mobile"
+      },
+      "actions": [
+        {
+          "id": "close-notes",
+          "label": "× 닫기",
+          "kind": "close",
+          "to": "review-mobile"
+        }
+      ]
+    },
+    {
+      "id": "client-retry",
+      "number": "03.05",
+      "title": "의뢰 대화 다시 (1쪽부터)",
+      "stage": 2,
+      "origin": "source",
+      "body": "같은 의뢰인 대화를 1 / 4부터 다시 넘겨요. 재도전이라 출하 +1, 솎아내기 +1, 보너스 기준 450 → 383.",
+      "actions": [
+        {
+          "id": "accept-retry",
+          "label": "다음 대사 ×3 → 의뢰 맡기",
+          "to": "cross-gold"
+        }
+      ]
+    },
+    {
+      "id": "play-ok",
+      "number": "03.06",
+      "title": "골드 52개체 · 출하",
+      "stage": 2,
+      "origin": "source",
+      "body": "예측이 맞아요. 기대 루비 0% · 골드 100%, 실제 골드 52개체. (rr 자가수분 → 모두 rr, 과학 내용 맞음)",
+      "actions": [
+        {
+          "id": "ship-gold",
+          "label": "골드 다섯 장 골라 출하",
+          "to": "cashout",
+          "set": {
+            "delivered": 3,
+            "at": "cashout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cashout",
+      "number": "03.07",
+      "title": "계약 정산서 · 보상 받기",
+      "stage": 2,
+      "origin": "source",
+      "tone": "success",
+      "body": "골드 과육 3/3 납품 완료. 보상을 받으면 다음 교배에 쓸 개체를 선발해요.",
+      "uxConditions": [
+        "이 상태에서 새로고침하면 홈이 열리고, 「이어하기」로 같은 정산서로 돌아와요(shots/m47-reload.png, shots/m48-resumed.png).",
+        "새로고침 뒤 홈이 맨 위가 아니라 스크롤된 채 열려 「과수원 다시 열기」 제목이 잘려 보여요."
+      ],
+      "actions": [
+        {
+          "id": "collect2",
+          "label": "보상 받기 → 선발 → 상점 → 균일성 검사(루비 3 + 골드 3) 완료",
+          "to": "season-quiz"
+        },
+        {
+          "id": "reload",
+          "label": "새로고침",
+          "kind": "simulation",
+          "to": "title-saved",
+          "set": {
+            "at": "cashout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "season-quiz",
+      "number": "03.08",
+      "title": "시즌 1 확인 질문 (3문항)",
+      "stage": 2,
+      "origin": "source",
+      "body": "① RR × rr 자손의 유전자형 ② 골드(열성)의 유전자형 ③ 빛깔이 같은 다섯 모종에서 확실한 것. 모두 맞혀야 다음 시즌.",
+      "uxConditions": [
+        "답과 풀이가 모두 과학적으로 맞아요(모두 Rr / rr만 가능 / 표현형이 같다)."
+      ],
+      "actions": [
+        {
+          "id": "answer-wrong",
+          "label": "① 1 : 2 : 1 고르고 답 확인",
+          "kind": "secondary",
+          "to": "quiz-wrong"
+        },
+        {
+          "id": "answer-all-right",
+          "label": "세 문항 모두 맞히고 다음 시즌 열기",
+          "to": "next-season"
+        }
+      ]
+    },
+    {
+      "id": "quiz-wrong",
+      "number": "03.09",
+      "title": "다시 생각해 봐요",
+      "stage": 2,
+      "origin": "source",
+      "body": "두 부모가 각각 자손에게 줄 수 있는 대립유전자가 몇 종류인지 먼저 세어 보세요.",
+      "actions": [
+        {
+          "id": "retry-quiz",
+          "label": "다시 고르기",
+          "to": "season-quiz"
+        }
+      ]
+    },
+    {
+      "id": "next-season",
+      "number": "03.10",
+      "title": "시즌 2 · 두 형질은 따로 걷는다",
+      "stage": 2,
+      "origin": "source",
+      "tone": "success",
+      "end": true,
+      "body": "시즌 1(지역 납품·도시 계약·균일성 검사)을 마쳤어요. 시즌 2에서 RrSs 자가수분은 9 : 3 : 3 : 1에 가까운 분포(26 : 10 : 14 : 2)를 냈어요.",
+      "actions": [
+        {
+          "id": "home-s2",
+          "label": "홈",
+          "kind": "back",
+          "to": "title-saved",
+          "set": {
+            "at": "cross"
+          }
+        }
+      ]
+    },
+    {
+      "id": "title-saved",
+      "number": "04.01",
+      "title": "홈 · 내 연대기",
+      "stage": 3,
+      "origin": "source",
+      "body": "새 연대기 시작, 튜토리얼, 도움말 단추와 저장된 연대기 목록({{slots}}개 저장됨).",
+      "uxConditions": [
+        "연대기를 한 쪽에 하나씩만 보여 줘요. PC에서도 빈 공간이 큰데 둘째 연대기는 「다음」을 눌러야 보여요(src/ui/screens/title.ts:115, shots/p20-home-2slots.png).",
+        "재도전을 기다리는 연대기의 단추 글자는 「재도전 준비」인데 화면 읽기 이름은 「테스트 이어하기」예요(src/ui/screens/title.ts:84).",
+        "튜토리얼 과수원도 일반 연대기처럼 「진행 중」으로 남아요."
+      ],
+      "actions": [
+        {
+          "id": "resume-cashout",
+          "label": "이어하기",
+          "to": "cashout",
+          "when": {
+            "at": "cashout"
+          }
+        },
+        {
+          "id": "resume-review",
+          "label": "재도전 준비",
+          "to": "review-mobile",
+          "when": {
+            "at": "review"
+          }
+        },
+        {
+          "id": "resume-cross",
+          "label": "이어하기",
+          "to": "cross-gold",
+          "when": {
+            "at": "cross"
+          }
+        },
+        {
+          "id": "new",
+          "label": "새 연대기 시작",
+          "kind": "secondary",
+          "to": "wiz-difficulty"
+        },
+        {
+          "id": "delete",
+          "label": "삭제",
+          "kind": "secondary",
+          "to": "delete-confirm"
+        }
+      ]
+    },
+    {
+      "id": "delete-confirm",
+      "number": "04.02",
+      "title": "이 연대기를 삭제할까요?",
+      "stage": 3,
+      "origin": "source",
+      "body": "튜토리얼 과수원의 진행 기록을 이 기기에서 삭제해요. 다른 연대기는 그대로 남아요.",
+      "ui": {
+        "overlay": "title-saved"
+      },
+      "actions": [
+        {
+          "id": "cancel-delete",
+          "label": "취소",
+          "kind": "close",
+          "to": "title-saved"
+        },
+        {
+          "id": "confirm-delete",
+          "label": "삭제",
+          "to": "title-empty",
+          "set": {
+            "slots": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "title-empty",
+      "number": "04.03",
+      "title": "홈 · 저장 없음",
+      "stage": 3,
+      "origin": "source",
+      "body": "첫 연대기를 시작해 보세요. 여러 과수원을 따로 저장하고 이어서 플레이할 수 있어요. (삭제 뒤 저장 키도 같이 지워짐을 확인)",
+      "actions": [
+        {
+          "id": "new-empty",
+          "label": "새 연대기 시작",
+          "to": "wiz-difficulty"
+        }
+      ]
+    },
+    {
+      "id": "wiz-difficulty",
+      "number": "04.04",
+      "title": "새 연대기 1 · 난이도",
+      "stage": 3,
+      "origin": "source",
+      "body": "새싹(4시즌 약 40~60분) · 열매(8시즌 약 80~120분) · 명인(8시즌 약 60~90분, 실패하면 종료) · 단원 연습 셋.",
+      "uxConditions": [
+        "선생님 안내는 「빠른 4시즌 25~35분, 단원 게임 15~20분」을 배정하라고 하는데 난이도 카드는 「40~60분」, 「20~40분」이에요(src/ui/modals/notes.ts:255-256 ↔ src/ui/playDuration.ts:4-9).",
+        "「← 난이도」로 돌아오면 앞서 고른 난이도가 그대로 표시돼요."
+      ],
+      "actions": [
+        {
+          "id": "next-diff",
+          "label": "열매 · 보통 고르고 다음 →",
+          "to": "wiz-policy"
+        },
+        {
+          "id": "back-home",
+          "label": "← 홈으로",
+          "kind": "back",
+          "to": "title-saved"
+        }
+      ]
+    },
+    {
+      "id": "wiz-policy",
+      "number": "04.05",
+      "title": "새 연대기 2 · 운영 팀",
+      "stage": 3,
+      "origin": "source",
+      "body": "교배·선발팀 / 유전자 편집팀 / 형질전환팀. 혜택과 제한을 카드에 적어 둠.",
+      "actions": [
+        {
+          "id": "pick-heritage",
+          "label": "교배·선발팀",
+          "to": "wiz-name"
+        },
+        {
+          "id": "back-diff",
+          "label": "← 난이도",
+          "kind": "back",
+          "to": "wiz-difficulty"
+        }
+      ]
+    },
+    {
+      "id": "wiz-name",
+      "number": "04.06",
+      "title": "새 연대기 3 · 이름과 시작",
+      "stage": 3,
+      "origin": "source",
+      "body": "이름은 여러 연대기를 구별할 때 쓰여요. 비워 두면 「오차드」라고 불러요. 실명과 학번은 쓰지 마세요.",
+      "uxConditions": [
+        "튜토리얼을 한 뒤에는 이름 칸이 「튜토리얼 과수원」으로 미리 채워져 있어요. 그대로 시작하면 같은 이름의 연대기가 둘이 돼요(src/ui/app.ts:354 → src/ui/screens/title.ts:191, shots/p12-name.png)."
+      ],
+      "ui": {
+        "blocks": [
+          {
+            "type": "input",
+            "label": "과수원 이름 (선택)",
+            "field": "brand"
+          },
+          {
+            "type": "rows",
+            "rows": [
+              {
+                "label": "난이도",
+                "value": "열매 · 보통"
+              },
+              {
+                "label": "플레이 범위",
+                "value": "전체 연대기 · 계약 24건"
+              },
+              {
+                "label": "운영 팀",
+                "value": "교배·선발팀"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "start-play",
+          "label": "플레이 시작",
+          "to": "season-story",
+          "set": {
+            "tutorialDone": true,
+            "delivered": 0,
+            "attempt": 1
+          }
+        },
+        {
+          "id": "back-policy",
+          "label": "← 뒤로",
+          "kind": "back",
+          "to": "wiz-policy"
+        }
+      ]
+    },
+    {
+      "id": "challenge-nored",
+      "number": "05.01",
+      "title": "명인 · 루비가 나올 수 없는 자손",
+      "stage": 4,
+      "origin": "source",
+      "tone": "error",
+      "body": "명인(실패 시 종료) 첫 계약에서 골드(rr)를 자가수분했어요. 루비 과육 0/3, 남은 출하 5.",
+      "actions": [
+        {
+          "id": "ship-out-challenge",
+          "label": "남은 출하를 다 쓸 때까지 출하 (5번)",
+          "to": "gameover-film"
+        }
+      ]
+    },
+    {
+      "id": "gameover-film",
+      "number": "05.02",
+      "title": "실패 장면",
+      "stage": 4,
+      "origin": "source",
+      "body": "오차드의 문은 다시 닫히지만 금고의 씨앗은 남는다. 새 연대기에서 금고를 다시 열 수 있어요.",
+      "actions": [
+        {
+          "id": "view-record",
+          "label": "기록 보기",
+          "to": "end-mobile"
+        }
+      ]
+    },
+    {
+      "id": "end-mobile",
+      "number": "05.03",
+      "title": "끝 화면 · 휴대폰 390",
+      "stage": 4,
+      "origin": "source",
+      "tone": "error",
+      "body": "플레이 기록 / 추론과 실제 유전자형 비교 / 기록을 근거로 돌아보기 세 칸이 270px · 34px · 330px로 나란히 서요.",
+      "brief": "GDD: 결과 화면에는 실제 유전자형, 선택의 근거 질문, 연대기별 성찰, 내려받을 수 있는 텍스트 보고서가 있다(docs/GDD.md:52).",
+      "uxConditions": [
+        "가운데 「추론과 실제 유전자형 비교」 칸이 34px이라 제목이 한 글자씩 세로로 서고 내용이 보이지 않아요(shots/m68-end.png).",
+        "셋째 칸(돌아보기 질문, 성찰 입력, 「이 연대기에 적어 두기」)은 x=373부터 시작해 화면 밖이에요. 화면 전체를 옆으로 밀어야만 보이고, 밀 수 있다는 표시가 없어요(shots/m69-end-scrolled.png).",
+        "원인: src/styles/main.css:983,990 의 .end-screen{position:absolute} · .end__body{grid-template-columns:270px 1fr 330px}에 휴대폰 규칙이 없음. 예전 규칙은 쓰지 않는 src/styles/refresh.css:27,227 에만 있어요(src/ui/screens/end.ts:90-106).",
+        "계약을 다 마친 승리 끝 화면도 같은 .end__body 를 쓰므로 같은 문제가 있을 것으로 추정(직접 보지 못함)."
+      ],
+      "actions": [
+        {
+          "id": "new-run",
+          "label": "새 연대기",
+          "kind": "secondary",
+          "to": "wiz-difficulty"
+        },
+        {
+          "id": "end-home",
+          "label": "홈으로",
+          "kind": "secondary",
+          "to": "title-saved",
+          "set": {
+            "at": "cross"
+          }
+        }
+      ]
+    },
+    {
+      "id": "end-saved",
+      "number": "05.04",
+      "title": "돌아보기를 적어 둔 끝 화면",
+      "stage": 4,
+      "origin": "inferred",
+      "tone": "success",
+      "end": true,
+      "body": "성찰 「{{reflection}}」이 이 연대기에 저장됐어요. 플레이 보고서로 내려받을 수 있어요.",
+      "actions": [
+        {
+          "id": "end-home2",
+          "label": "홈으로",
+          "kind": "secondary",
+          "to": "title-saved",
+          "set": {
+            "at": "cross"
+          }
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "first-visit-tutorial",
+      "title": "휴대폰 첫 방문: 튜토리얼로 첫 계약 끝내기",
+      "steps": [
+        {
+          "action": "skip-film",
+          "screen": "prologue"
+        },
+        {
+          "action": "light",
+          "screen": "season-story"
+        },
+        {
+          "action": "take-order",
+          "screen": "client-brief"
+        },
+        {
+          "action": "accept",
+          "screen": "tut-parents"
+        },
+        {
+          "action": "pick-parents",
+          "screen": "tut-helper"
+        },
+        {
+          "action": "close-helper",
+          "screen": "tut-predict"
+        },
+        {
+          "action": "predict-and-cross",
+          "screen": "tut-observe"
+        },
+        {
+          "action": "open-pod",
+          "screen": "tut-pod"
+        },
+        {
+          "action": "close-sort",
+          "screen": "tut-hand"
+        },
+        {
+          "action": "ship-tut",
+          "screen": "tut-note",
+          "vars": {
+            "delivered": 3
+          }
+        },
+        {
+          "action": "keep-note",
+          "screen": "tut-cashout"
+        },
+        {
+          "action": "collect",
+          "screen": "tut-select"
+        },
+        {
+          "action": "keep-plant",
+          "screen": "tut-shop"
+        },
+        {
+          "action": "next-order",
+          "screen": "tut-done"
+        },
+        {
+          "action": "continue-here",
+          "screen": "cross-gold",
+          "vars": {
+            "tutorialDone": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "season1-clear",
+      "title": "시즌 1 마치고 확인 질문 통과",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "cross"
+      },
+      "steps": [
+        {
+          "action": "resume-cross",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "self-gold",
+          "screen": "play-ok"
+        },
+        {
+          "action": "ship-gold",
+          "screen": "cashout",
+          "vars": {
+            "delivered": 3
+          }
+        },
+        {
+          "action": "collect2",
+          "screen": "season-quiz"
+        },
+        {
+          "action": "answer-wrong",
+          "screen": "quiz-wrong"
+        },
+        {
+          "action": "retry-quiz",
+          "screen": "season-quiz"
+        },
+        {
+          "action": "answer-all-right",
+          "screen": "next-season"
+        }
+      ]
+    },
+    {
+      "id": "wrong-cross-current",
+      "title": "잘못 교배한 뒤 재도전 (지금 동작: 출하를 다 써야 함)",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "cross"
+      },
+      "steps": [
+        {
+          "action": "resume-cross",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "wrong-cross",
+          "screen": "play-nogold"
+        },
+        {
+          "action": "ship-out",
+          "screen": "review-mobile",
+          "vars": {
+            "ships": 0
+          }
+        },
+        {
+          "action": "retry",
+          "screen": "client-retry",
+          "vars": {
+            "attempt": 2
+          }
+        },
+        {
+          "action": "accept-retry",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "self-gold",
+          "screen": "play-ok"
+        },
+        {
+          "action": "ship-gold",
+          "screen": "cashout",
+          "vars": {
+            "delivered": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-cross-redo-now",
+      "title": "골드가 나올 수 없으면 출하를 다 쓰지 않고 바로 다시 준비",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "cross"
+      },
+      "steps": [
+        {
+          "action": "resume-cross",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "wrong-cross",
+          "screen": "play-nogold"
+        },
+        {
+          "action": "redo-now",
+          "screen": "client-retry",
+          "vars": {
+            "attempt": 2,
+            "ships": 6
+          }
+        },
+        {
+          "action": "accept-retry",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "self-gold",
+          "screen": "play-ok"
+        }
+      ]
+    },
+    {
+      "id": "review-mobile-notes",
+      "title": "휴대폰 재도전 화면에서 힌트와 노트를 보고 다시 준비",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "review",
+        "ships": 0
+      },
+      "steps": [
+        {
+          "action": "resume-review",
+          "screen": "review-mobile"
+        },
+        {
+          "action": "open-notes",
+          "screen": "notes-from-review"
+        },
+        {
+          "action": "close-notes",
+          "screen": "review-mobile"
+        },
+        {
+          "action": "retry",
+          "screen": "client-retry",
+          "vars": {
+            "attempt": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "reload-resume",
+      "title": "정산서에서 새로고침한 뒤 이어하기",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "cross"
+      },
+      "steps": [
+        {
+          "action": "resume-cross",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "self-gold",
+          "screen": "play-ok"
+        },
+        {
+          "action": "ship-gold",
+          "screen": "cashout",
+          "vars": {
+            "delivered": 3
+          }
+        },
+        {
+          "action": "reload",
+          "screen": "title-saved",
+          "vars": {
+            "at": "cashout"
+          }
+        },
+        {
+          "action": "resume-cashout",
+          "screen": "cashout",
+          "vars": {
+            "delivered": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-home-resume",
+      "title": "재도전 화면에서 홈에 갔다가 재도전 준비로 돌아오기",
+      "start": "title-saved",
+      "initial": {
+        "tutorialDone": true,
+        "at": "cross"
+      },
+      "steps": [
+        {
+          "action": "resume-cross",
+          "screen": "cross-gold"
+        },
+        {
+          "action": "wrong-cross",
+          "screen": "play-nogold"
+        },
+        {
+          "action": "ship-out",
+          "screen": "review-mobile"
+        },
+        {
+          "action": "home-from-review",
+          "screen": "title-saved",
+          "vars": {
+            "at": "review"
+          }
+        },
+        {
+          "action": "resume-review",
+          "screen": "review-mobile"
+        },
+        {
+          "action": "retry",
+          "screen": "client-retry"
+        }
+      ]
+    },
+    {
+      "id": "delete-save",
+      "title": "연대기 삭제: 취소한 뒤 다시 삭제",
+      "start": "title-saved",
+      "steps": [
+        {
+          "action": "delete",
+          "screen": "delete-confirm"
+        },
+        {
+          "action": "cancel-delete",
+          "screen": "title-saved",
+          "vars": {
+            "slots": 1
+          }
+        },
+        {
+          "action": "delete",
+          "screen": "delete-confirm"
+        },
+        {
+          "action": "confirm-delete",
+          "screen": "title-empty",
+          "vars": {
+            "slots": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-chronicle-name",
+      "title": "튜토리얼 뒤 새 연대기: 이름 칸이 비어 있다",
+      "start": "title-saved",
+      "steps": [
+        {
+          "action": "new",
+          "screen": "wiz-difficulty"
+        },
+        {
+          "action": "next-diff",
+          "screen": "wiz-policy"
+        },
+        {
+          "action": "pick-heritage",
+          "screen": "wiz-name",
+          "vars": {
+            "brand": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-end-reflect",
+      "title": "명인 실패 뒤 휴대폰 끝 화면에서 돌아보기 적기",
+      "start": "challenge-nored",
+      "steps": [
+        {
+          "action": "ship-out-challenge",
+          "screen": "gameover-film"
+        },
+        {
+          "action": "view-record",
+          "screen": "end-mobile"
+        },
+        {
+          "action": "save-reflection",
+          "screen": "end-saved",
+          "vars": {
+            "reflection": "골드끼리는 루비가 안 나와서 RR 부모가 필요했다"
+          }
+        }
+      ]
+    },
+    {
+      "id": "esc-on-client",
+      "title": "의뢰 대화에서 Esc를 눌러도 창이 겹치지 않는다",
+      "start": "client-brief",
+      "initial": {
+        "tutorialDone": true
+      },
+      "steps": [
+        {
+          "action": "press-esc",
+          "screen": "cross-gold",
+          "vars": {
+            "settingsStacked": false
+          }
+        }
+      ]
+    }
+  ],
+  "proposals": [
+    {
+      "id": "redo-when-impossible",
+      "title": "필요한 형질이 자손 덱에 없으면 「계약 다시 준비」 단추를 보여 주기",
+      "reason": "지금은 골드가 하나도 없는 자손에서 출하를 6번(열매 5번) 다 써야 재도전 화면이 열려요. 학생은 의미 없는 출하를 반복하며 2~3분을 쓰고, 그동안 「왜 안 나오는지」를 생각할 단서가 없어요. 수업 모드에서만, 자손 덱 전체(52개체)에 필수 형질이 0개일 때 단추를 보여 주면 정답을 미리 알려 주지 않으면서 시간을 아껴요(src/game/game.ts:1045, src/ui/run/play.ts:49).",
+      "changes": [
+        {
+          "screen": "play-nogold",
+          "action": {
+            "id": "redo-now",
+            "label": "이 자손에는 골드가 없어요 · 계약 다시 준비",
+            "to": "client-retry",
+            "set": {
+              "attempt": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-one-column",
+      "title": "휴대폰 재도전 화면을 한 열로 펴서 힌트와 노트 단추가 보이게 하기",
+      "reason": "390 폭에서 두 칸이 104px로 좁아지고 칸마다 따로 스크롤돼 힌트 끝과 「엘레나의 노트 보기」가 숨어요. hud.css 에 767px 이하 .end-screen--review { padding: 28px 20px } · .review-layout { grid-template-columns: 1fr; max-height: none } · .review-result/.review-guidance { overflow: visible } 를 옮기면 돼요(예전 src/styles/responsive.css:296-305 내용).",
+      "changes": [
+        {
+          "screen": "review-mobile",
+          "action": {
+            "id": "open-notes",
+            "label": "엘레나의 노트 보기",
+            "kind": "secondary",
+            "to": "notes-from-review"
+          }
+        }
+      ]
+    },
+    {
+      "id": "end-one-column",
+      "title": "휴대폰 끝 화면을 한 열로 쌓아 유전자형 비교와 돌아보기 칸이 보이게 하기",
+      "reason": "끝 화면 세 칸이 270·34·330px로 서서 실제 유전자형 공개 칸은 읽을 수 없고, 성찰 입력은 화면 밖이에요. 767px 이하에서 .end-screen 을 position: relative; height: auto, .end__body 를 grid-template-columns: minmax(0,1fr) 로 바꾸면 세 칸이 위아래로 쌓여요(예전 src/styles/refresh.css:27,227 내용).",
+      "changes": [
+        {
+          "screen": "end-mobile",
+          "action": {
+            "id": "save-reflection",
+            "label": "이 연대기에 적어 두기",
+            "to": "end-saved",
+            "set": {
+              "reflection": "골드끼리는 루비가 안 나와서 RR 부모가 필요했다"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "name-starts-empty",
+      "title": "새 연대기 이름 칸을 비워서 열기",
+      "reason": "튜토리얼이 brand 를 「튜토리얼 과수원」으로 바꿔 둔 채라 새 연대기 이름 칸이 그 이름으로 채워져요. 안내문(비워 두면 「오차드」)과도 어긋나요. pickName 에서 brand 가 「튜토리얼 과수원」이면 빈 값으로 열면 돼요(src/ui/screens/title.ts:191, src/ui/app.ts:354).",
+      "changes": [
+        {
+          "screen": "title-saved",
+          "action": {
+            "id": "new",
+            "label": "새 연대기 시작",
+            "kind": "secondary",
+            "to": "wiz-difficulty",
+            "set": {
+              "brand": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "esc-skips-client",
+      "title": "의뢰 대화에서 Esc는 설정 대신 대화 넘기기(주문서 펼치기)로",
+      "reason": "의뢰 대화는 닫을 수 없는 창이라 closeTop() 이 false를 돌려주고, 그 바람에 설정 창이 위에 겹쳐 열려요(src/ui/app.ts:608-613). 모달이 하나라도 열려 있으면 설정을 열지 않거나, 의뢰 대화에서는 「의뢰 맡기」와 같게 처리하면 돼요.",
+      "changes": [
+        {
+          "screen": "client-brief",
+          "action": {
+            "id": "press-esc",
+            "label": "Esc 키 (대화 넘기기)",
+            "kind": "secondary",
+            "to": "cross-gold",
+            "when": {
+              "tutorialDone": true
+            },
+            "set": {
+              "settingsStacked": false
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "screen": "play-nogold",
+      "question": "필요한 형질이 자손 덱에 하나도 없을 때 게임이 먼저 알려 줄까요(「이 자손에는 골드가 없어요」), 아니면 자손 덱 표를 보고 학생이 스스로 알아차리게 하고 「다시 준비」 단추만 둘까요? 앞쪽은 시간을 아끼고, 뒤쪽은 추론 기회를 남겨요."
+    },
+    {
+      "screen": "tut-note",
+      "question": "첫 출하 뒤 11쪽 노트를 한 번에 띄울까요, 메모·핵심·확인 질문 정도만 먼저 보이고 나머지는 「엘레나의 노트」에서 읽게 할까요? 지금은 확인 질문 바로 앞 쪽이 답을 알려 줘요."
+    },
+    {
+      "screen": "wiz-difficulty",
+      "question": "수업 시간 안내를 어느 쪽에 맞출까요? 선생님 안내는 빠른 4시즌 25~35분·단원 15~20분, 난이도 카드는 40~60분·20~40분이에요."
+    },
+    {
+      "screen": "tut-select",
+      "question": "부모 유전자형이 공개된 교배(RR × rr)에서 나온 자손은 유전자형을 「추론 가능」으로 보여 줄까요, 지금처럼 「검사 전」으로 둘까요? 이름도 「2세대」 대신 「1대(F1)」로 맞출지 정해야 해요."
+    },
+    {
+      "screen": "tut-parents",
+      "question": "README·GDD의 「목표 점수와 형질을 모두 채워야 완료」를 수업 모드 실제 규칙(형질만 채우면 완료, 점수는 +$2 보너스)에 맞춰 고칠까요?"
+    }
+  ],
+  "review": {
+    "locale": "ko",
+    "source": "2026-12-10 운영본 직접 플레이. 스크린샷은 /private/tmp/claude-501/s/938303258799/scratchpad/orchard/shots/",
+    "stateLabels": {
+      "ships": "남은 출하",
+      "delivered": "필수 납품 수",
+      "attempt": "시도 차수",
+      "tutorialDone": "튜토리얼 끝남",
+      "settingsStacked": "설정 창 겹침",
+      "brand": "과수원 이름",
+      "slots": "저장된 연대기 수",
+      "at": "이어 할 자리",
+      "reflection": "적어 둔 성찰",
+      "prediction": "고른 예측"
+    },
+    "requirements": [
+      {
+        "id": "req-first-visit",
+        "group": "처음 들어오기",
+        "screen": "intro-film",
+        "action": "skip-film",
+        "origin": "source",
+        "title": "첫 방문은 영상 → 서막 → 튜토리얼 첫 계약",
+        "expected": "처음 접속하면 소개 영상과 서막 뒤 첫 계약이 레아의 튜토리얼로 시작돼요."
+      },
+      {
+        "id": "req-tutorial",
+        "group": "튜토리얼",
+        "screen": "tut-parents",
+        "action": "pick-parents",
+        "origin": "source",
+        "title": "튜토리얼에서 직접 부모·예측·교배·출하",
+        "expected": "학생이 RR과 rr을 직접 고르고 예측한 뒤 교배하고, 예측·기대·실제 52개체를 비교하고, 출하해 첫 계약을 끝내요."
+      },
+      {
+        "id": "req-tutorial-exit",
+        "group": "튜토리얼",
+        "screen": "tut-exit",
+        "action": "end-guide",
+        "origin": "source",
+        "title": "튜토리얼 안내만 끝내기",
+        "expected": "「튜토리얼 나가기」로 확인 창을 거쳐 안내만 끄고 같은 과수원에서 계속해요."
+      },
+      {
+        "id": "req-retry",
+        "group": "재도전",
+        "screen": "review-mobile",
+        "action": "retry",
+        "origin": "source",
+        "title": "실패하면 원인과 미달 조건을 보고 같은 계약 다시 준비",
+        "expected": "수업 모드에서 납품에 실패하면 충족하지 못한 조건과 다음에 바꿀 것을 보여 주고, 「이 계약 다시 준비」로 같은 계약을 처음 상태에서 다시 해요."
+      },
+      {
+        "id": "req-retry-readable-mobile",
+        "group": "재도전",
+        "screen": "review-mobile",
+        "action": "open-notes",
+        "origin": "source",
+        "title": "휴대폰 재도전 화면이 읽히고 노트 단추가 보인다",
+        "expected": "390 폭에서 두 칸이 한 열로 펼쳐져 힌트 전체와 「엘레나의 노트 보기」가 스크롤 한 번으로 보여요."
+      },
+      {
+        "id": "req-redo-early",
+        "group": "재도전",
+        "screen": "play-nogold",
+        "action": "redo-now",
+        "origin": "inferred",
+        "title": "형질이 나올 수 없으면 출하를 다 쓰지 않고 다시 준비",
+        "expected": "자손 52개체에 필수 형질이 하나도 없으면 남은 출하를 다 쓰지 않고 같은 계약을 다시 준비할 수 있어요."
+      },
+      {
+        "id": "req-season-quiz",
+        "group": "계약 진행",
+        "screen": "season-quiz",
+        "action": "answer-all-right",
+        "origin": "source",
+        "title": "시즌 끝 확인 질문을 모두 맞혀야 다음 시즌",
+        "expected": "틀리면 힌트와 「다시 고르기」가 나오고, 세 문항을 모두 맞히면 다음 시즌이 열려요."
+      },
+      {
+        "id": "req-resume",
+        "group": "홈과 저장",
+        "screen": "title-saved",
+        "action": "resume-cashout",
+        "origin": "source",
+        "title": "새로고침해도 같은 자리에서 이어하기",
+        "expected": "새로고침하면 홈에 저장된 연대기가 보이고, 「이어하기」로 떠난 단계(정산서·재도전 화면)로 돌아가요."
+      },
+      {
+        "id": "req-delete",
+        "group": "홈과 저장",
+        "screen": "delete-confirm",
+        "action": "confirm-delete",
+        "origin": "source",
+        "title": "연대기 삭제는 확인 뒤에만",
+        "expected": "「삭제」는 확인 창을 거치고, 취소하면 그대로 남고, 삭제하면 목록과 저장 키가 함께 지워져요."
+      },
+      {
+        "id": "req-name-empty",
+        "group": "홈과 저장",
+        "screen": "wiz-name",
+        "action": "start-play",
+        "origin": "inferred",
+        "title": "새 연대기 이름 칸은 비어서 시작",
+        "expected": "튜토리얼을 한 뒤에도 새 연대기 이름 칸은 비어 있고, 비워 두면 「오차드」로 불러요."
+      },
+      {
+        "id": "req-end-reflect",
+        "group": "끝 화면",
+        "screen": "end-mobile",
+        "action": "save-reflection",
+        "origin": "source",
+        "title": "휴대폰 끝 화면에서 실제 유전자형 비교와 성찰 적기",
+        "expected": "390 폭에서 플레이 기록, 추론과 실제 유전자형 비교, 돌아보기 칸이 위아래로 쌓여 모두 읽히고, 성찰을 적어 저장할 수 있어요."
+      },
+      {
+        "id": "req-esc",
+        "group": "계약 진행",
+        "screen": "client-brief",
+        "action": "press-esc",
+        "origin": "inferred",
+        "title": "의뢰 대화 중 Esc가 창을 겹치지 않는다",
+        "expected": "의뢰 대화가 열린 채 Esc를 눌러도 설정 창이 그 위에 겹쳐 열리지 않아요."
+      }
+    ],
+    "audit": {
+      "journeys": [
+        {
+          "title": "휴대폰 첫 방문 튜토리얼",
+          "steps": [
+            {
+              "action": "skip-film",
+              "screen": "prologue",
+              "requirement": "req-first-visit"
+            },
+            {
+              "action": "light",
+              "screen": "season-story"
+            },
+            {
+              "action": "take-order",
+              "screen": "client-brief"
+            },
+            {
+              "action": "accept",
+              "screen": "tut-parents"
+            },
+            {
+              "action": "pick-parents",
+              "screen": "tut-helper",
+              "requirement": "req-tutorial"
+            },
+            {
+              "action": "close-helper",
+              "screen": "tut-predict"
+            },
+            {
+              "action": "predict-and-cross",
+              "screen": "tut-observe"
+            },
+            {
+              "action": "open-pod",
+              "screen": "tut-pod"
+            },
+            {
+              "action": "close-sort",
+              "screen": "tut-hand"
+            },
+            {
+              "action": "ship-tut",
+              "screen": "tut-note",
+              "vars": {
+                "delivered": 3
+              }
+            },
+            {
+              "action": "keep-note",
+              "screen": "tut-cashout"
+            },
+            {
+              "action": "collect",
+              "screen": "tut-select"
+            },
+            {
+              "action": "keep-plant",
+              "screen": "tut-shop"
+            },
+            {
+              "action": "next-order",
+              "screen": "tut-done"
+            },
+            {
+              "action": "continue-here",
+              "screen": "cross-gold",
+              "requirement": "req-tutorial"
+            }
+          ]
+        },
+        {
+          "title": "시즌 1 확인 질문 통과",
+          "start": "season-quiz",
+          "initial": {
+            "tutorialDone": true
+          },
+          "steps": [
+            {
+              "action": "answer-wrong",
+              "screen": "quiz-wrong"
+            },
+            {
+              "action": "retry-quiz",
+              "screen": "season-quiz"
+            },
+            {
+              "action": "answer-all-right",
+              "screen": "next-season",
+              "requirement": "req-season-quiz"
+            }
+          ]
+        },
+        {
+          "title": "튜토리얼 안내만 끝내기",
+          "start": "tut-parents",
+          "steps": [
+            {
+              "action": "exit-tutorial",
+              "screen": "tut-exit"
+            },
+            {
+              "action": "keep-guide",
+              "screen": "tut-parents"
+            },
+            {
+              "action": "exit-tutorial",
+              "screen": "tut-exit"
+            },
+            {
+              "action": "end-guide",
+              "screen": "cross-free",
+              "vars": {
+                "tutorialDone": true
+              },
+              "requirement": "req-tutorial-exit"
+            }
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "title": "잘못 교배 → 출하 소진 → 재도전",
+          "start": "cross-gold",
+          "initial": {
+            "tutorialDone": true
+          },
+          "steps": [
+            {
+              "action": "wrong-cross",
+              "screen": "play-nogold"
+            },
+            {
+              "action": "ship-out",
+              "screen": "review-mobile",
+              "vars": {
+                "ships": 0
+              }
+            },
+            {
+              "action": "retry",
+              "screen": "client-retry",
+              "vars": {
+                "attempt": 2
+              },
+              "requirement": "req-retry"
+            },
+            {
+              "action": "accept-retry",
+              "screen": "cross-gold"
+            },
+            {
+              "action": "self-gold",
+              "screen": "play-ok"
+            },
+            {
+              "action": "ship-gold",
+              "screen": "cashout",
+              "vars": {
+                "delivered": 3
+              }
+            }
+          ]
+        },
+        {
+          "title": "형질이 없으면 바로 다시 준비",
+          "start": "cross-gold",
+          "initial": {
+            "tutorialDone": true
+          },
+          "steps": [
+            {
+              "action": "wrong-cross",
+              "screen": "play-nogold"
+            },
+            {
+              "action": "redo-now",
+              "screen": "client-retry",
+              "vars": {
+                "ships": 6
+              },
+              "requirement": "req-redo-early"
+            }
+          ]
+        },
+        {
+          "title": "휴대폰 재도전 화면에서 노트 보기",
+          "start": "review-mobile",
+          "initial": {
+            "tutorialDone": true,
+            "ships": 0
+          },
+          "steps": [
+            {
+              "action": "open-notes",
+              "screen": "notes-from-review",
+              "requirement": "req-retry-readable-mobile"
+            },
+            {
+              "action": "close-notes",
+              "screen": "review-mobile"
+            }
+          ]
+        },
+        {
+          "title": "새로고침 뒤 이어하기",
+          "start": "cashout",
+          "initial": {
+            "tutorialDone": true,
+            "delivered": 3
+          },
+          "steps": [
+            {
+              "action": "reload",
+              "screen": "title-saved",
+              "vars": {
+                "at": "cashout"
+              }
+            },
+            {
+              "action": "resume-cashout",
+              "screen": "cashout",
+              "vars": {
+                "delivered": 3
+              },
+              "requirement": "req-resume"
+            }
+          ]
+        },
+        {
+          "title": "연대기 삭제 취소 후 삭제",
+          "start": "title-saved",
+          "steps": [
+            {
+              "action": "delete",
+              "screen": "delete-confirm"
+            },
+            {
+              "action": "cancel-delete",
+              "screen": "title-saved",
+              "vars": {
+                "slots": 1
+              }
+            },
+            {
+              "action": "delete",
+              "screen": "delete-confirm"
+            },
+            {
+              "action": "confirm-delete",
+              "screen": "title-empty",
+              "vars": {
+                "slots": 0
+              },
+              "requirement": "req-delete"
+            }
+          ]
+        },
+        {
+          "title": "새 연대기 이름 칸",
+          "start": "title-saved",
+          "steps": [
+            {
+              "action": "new",
+              "screen": "wiz-difficulty"
+            },
+            {
+              "action": "next-diff",
+              "screen": "wiz-policy"
+            },
+            {
+              "action": "pick-heritage",
+              "screen": "wiz-name",
+              "vars": {
+                "brand": ""
+              },
+              "requirement": "req-name-empty"
+            }
+          ]
+        },
+        {
+          "title": "명인 실패 뒤 돌아보기 적기",
+          "start": "challenge-nored",
+          "steps": [
+            {
+              "action": "ship-out-challenge",
+              "screen": "gameover-film"
+            },
+            {
+              "action": "view-record",
+              "screen": "end-mobile"
+            },
+            {
+              "action": "save-reflection",
+              "screen": "end-saved",
+              "requirement": "req-end-reflect"
+            }
+          ]
+        },
+        {
+          "title": "의뢰 대화 중 Esc",
+          "start": "client-brief",
+          "initial": {
+            "tutorialDone": true
+          },
+          "steps": [
+            {
+              "action": "press-esc",
+              "screen": "cross-gold",
+              "vars": {
+                "settingsStacked": false
+              },
+              "requirement": "req-esc"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

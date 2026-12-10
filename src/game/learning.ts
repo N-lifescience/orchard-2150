@@ -1,5 +1,5 @@
 import { locusAlleles } from './prediction';
-import type { DeliveryGoal, OrderInfo, Plant, SeedCard } from '../contract/game';
+import type { DeliveryGoal, OrderInfo, Plant, RunState, SeedCard } from '../contract/game';
 
 /** Delivery counts describe inherited phenotypes, not temporary fertilizer or weather bonuses. */
 export function goalMatches(card: SeedCard, goal: DeliveryGoal): boolean {
@@ -31,7 +31,28 @@ export function deliveryProgressText(order: OrderInfo, delivery: Record<string, 
   return (order.goals ?? []).map((goal) => `${goal.label} ${Math.min(goal.count, delivery[goal.id] ?? 0)}/${goal.count}`).join(' · ');
 }
 
+export function unavailableDeliveryGoals(s: RunState): DeliveryGoal[] {
+  if (s.phase !== 'play' || s.playStyle !== 'learning') return [];
+  const cards = [...s.hand, ...s.pod];
+  return (s.orders[s.orderIdx].goals ?? []).filter((goal) =>
+    (s.delivery[goal.id] ?? 0) < goal.count && !cards.some((card) => goalMatches(card, goal)),
+  );
+}
+
 export function goalHint(goal: DeliveryGoal): string {
+  const hints = [primaryGoalHint(goal)];
+  if (goal.trait.color === 'ruby' && goal.trait.marked === true) hints.push(rubyHint);
+  if (goal.trait.color === 'gold' && goal.trait.minBrix) hints.push(goldHint);
+  if (goal.trait.marked === false && goal.trait.species !== 'stella' && goal.trait.color === 'gold') hints.push(smoothHint);
+  if (goal.trait.species === 'stella' && goal.trait.color === 'gold') hints.push(goldHint);
+  return hints.join(' ');
+}
+
+const rubyHint = '루비 과육에는 기능 있는 R이 하나 이상 있어야 해요. 부모가 R을 자손에게 전달할 수 있는지 살펴보세요.';
+const goldHint = '골드 과육에는 기능 있는 R이 없어야 해요. 골드 부모의 자가수분이나 r을 가진 부모끼리의 교배를 비교해 보세요.';
+const smoothHint = '루미의 매끈한 껍질은 열성 형질이에요. ss 개체를 부모로 고르면 어떤 자손이 나올지 생각해 보세요.';
+
+function primaryGoalHint(goal: DeliveryGoal): string {
   const t = goal.trait;
   if (goal.id === 'unit-daughters') return '어미가 아들에게 주는 X와 아비가 딸에게 주는 X를 따로 살펴보세요. 목표는 정상 감수분열의 기대 분포예요.';
   if (goal.id === 'unit-ploidy') return '각 부모의 염색체 조 수를 반으로 나눈 뒤 더해 보세요. 과육색도 모든 자손에서 목표 색이 나올 조합인지 확인하세요.';
@@ -40,8 +61,10 @@ export function goalHint(goal: DeliveryGoal): string {
   if (t.species === 'stella' && t.marked) return '은빛 잎 수그루의 X는 모든 딸에게 가요. 암그루와 은빛 잎 수그루를 골라 보세요.';
   if (t.species === 'stella') return '별다래는 암그루와 수그루가 필요해요. 열매가 있는 암그루 모종을 남기고 수그루는 솎아내세요.';
   if (t.minBrix) return '당도가 높은 자손을 선발해 다음 부모로 남기세요. 비료로 오른 당도는 유전 형질 납품 수에 포함되지 않아요.';
-  if (t.color === 'gold') return '골드 과육에는 기능 있는 R이 없어야 해요. 골드 부모의 자가수분이나 r을 가진 부모끼리의 교배를 비교해 보세요.';
-  if (t.marked === false) return '루미의 매끈한 껍질은 열성 형질이에요. ss 개체를 부모로 고르면 어떤 자손이 나올지 생각해 보세요.';
+  if (t.color === 'gold') return goldHint;
+  if (t.marked === false) return smoothHint;
+  if (t.marked) return '별무늬는 기능 있는 S가 하나라도 있으면 나타나요. 부모가 S를 자손에게 전달할 수 있는지 살펴보세요.';
+  if (t.color === 'ruby') return rubyHint;
   return '부모의 공개된 유전자형을 보고 원하는 형질을 낼 조합을 고르세요. 같은 겉모습이어도 자손 분포는 달라질 수 있어요.';
 }
 

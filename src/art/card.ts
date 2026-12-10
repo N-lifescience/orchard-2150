@@ -51,6 +51,7 @@ function genoBand(v: CardView): HTMLElement {
   } else if (v.partialGenotype) {
     band.classList.add('is-partial');
     band.appendChild(miniIcon('glasses'));
+    if (v.partialGenotype.endsWith('(추론 가능)')) band.classList.add('is-inferred');
     band.appendChild(H('span', 'sa-geno__text', v.partialGenotype));
   } else {
     band.classList.add('is-hidden');

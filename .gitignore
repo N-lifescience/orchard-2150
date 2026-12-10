@@ -7,3 +7,7 @@ docs/reference-*/
 학습게임_설계이론.html
 _workspace/
 .dorms-check/
+
+# wireflow review HTML (rebuilt from JSON)
+docs/wireflow/*.html
+docs/wireflow/*.live.css

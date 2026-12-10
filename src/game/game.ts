@@ -57,10 +57,10 @@ import {
 } from './content';
 import { marketPlant, rarePlant, rescuePlant, seasonMaterials, starterGarden, type PlantSeed } from './plants';
 import { seasonGoals, unitContract } from './contracts';
-import { countDelivery, deliveryComplete, deliveryProgressText, goalHint, meetsCrossRequirement, crossRequirementText } from './learning';
+import { countDelivery, deliveryComplete, deliveryProgressText, goalHint, unavailableDeliveryGoals, meetsCrossRequirement, crossRequirementText } from './learning';
 import { cardSuit, classify, effBrix, handBase, isSurprise, scoreHand, type ScoreCtx } from './rules';
 import { difficultyBonus, inferDifficulty } from './difficulty';
-import { predictionExpectation, expectedChoice } from './prediction';
+import { predictionExpectation, expectedChoice, inferredPlantColor } from './prediction';
 import { legacyQuizPassed, quizDueFor } from './quiz';
 
 export const SAVE_KEY = 'seed-atelier-2150:save:v1';
@@ -136,6 +136,14 @@ export interface GameImpl extends Game {
 
 const START_ANTE: Record<RunMode, number> = { full: 1, quick: 1, 'unit-sex': 3, 'unit-chromo': 5, 'unit-edit': 7 };
 const MAX_ANTE: Record<RunMode, number> = { full: 8, quick: 4, 'unit-sex': 4, 'unit-chromo': 6, 'unit-edit': 8 };
+function offspringGeneration(genA: number, genB: number): string {
+  return genA === genB ? `${genA}대(F${genA})` : '교배 자손';
+}
+
+export function contractCount(mode: RunMode): number {
+  return (MAX_ANTE[mode] - START_ANTE[mode] + 1) * 3;
+}
+
 const UNIT_JOKERS: Partial<Record<RunMode, string[]>> = {
   'unit-sex': ['xHeir', 'pollenTrader'],
   'unit-chromo': ['colchicineNotes', 'karyoScope'],
@@ -300,8 +308,21 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
       ['할아버지의 향기', '마테오 비앙키의 향기'],
       ['이웃 농장이 보낸 루미', '레아 모레노가 보낸 루미'],
     ];
-    const rename = (name: string) => oldNames.reduce((out, [before, after]) => out.replaceAll(before, after), name);
-    for (const plant of state.garden) plant.name = rename(plant.name);
+    const rename = (name: string, plant?: Plant) => oldNames.reduce((out, [before, after]) => out.replaceAll(before, after), name)
+      .replace(/^(?:(\d+)세대|(\d+)대\(F\d+\))(?= 선발 \d+호)/, (label, generation?: string) => {
+        const parents = plant?.origin === 'seedling' ? plant.parents : undefined;
+        const a = state.garden.find((p) => p.id === parents?.[0]);
+        const b = state.garden.find((p) => p.id === parents?.[1]);
+        if (a && b) return offspringGeneration(a.generation, b.generation);
+        if (!generation) return label;
+        const filial = Math.max(1, Number(generation) - 1);
+        return offspringGeneration(filial, filial);
+      });
+    for (const plant of state.garden) plant.name = rename(plant.name, plant);
+    if (state.selectPicked) {
+      const picked = state.selectPicked;
+      picked.name = state.garden.find((p) => p.id === picked.plantId)?.name ?? rename(picked.name);
+    }
     for (const card of [...state.hand, ...state.pod, ...state.seen]) {
       if ('name' in card && typeof card.name === 'string') card.name = rename(card.name);
     }
@@ -323,7 +344,7 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
         }
       }
     }
-    state.toasts = state.toasts.map(rename);
+    state.toasts = state.toasts.map((name) => rename(name));
   }
 
   function notify() {
@@ -639,8 +660,12 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
   }
 
   function gameOver(msg: string) {
-    const missing = (order().goals ?? []).find((goal) => (st.delivery[goal.id] ?? 0) < goal.count);
-    st.review = { reason: msg, score: st.roundScore, target: order().target, delivery: { ...st.delivery }, hint: st.crossRequirementMet === false ? `${crossRequirementText(order())}. 부모의 유전자형과 염색체 조 수를 다시 비교해 보세요.` : missing ? goalHint(missing) : '형질은 납품했어요. 같은 빛깔이나 당도 조합을 모으고, 비법과 연구 레벨의 효과를 확인해 보세요.', attempt: st.orderAttempt };
+    const missing = (order().goals ?? []).filter((goal) => (st.delivery[goal.id] ?? 0) < goal.count);
+    const guidance = [
+      st.crossRequirementMet === false ? `${crossRequirementText(order())}. 부모의 유전자형과 염색체 조 수를 다시 비교해 보세요.` : '',
+      ...missing.map(goalHint),
+    ].filter(Boolean);
+    st.review = { reason: msg, score: st.roundScore, target: order().target, delivery: { ...st.delivery }, hint: [...new Set(guidance)].join(' ') || '형질은 납품했어요. 같은 빛깔이나 당도 조합을 모으고, 비법과 연구 레벨의 효과를 확인해 보세요.', attempt: st.orderAttempt };
     recordOrder(false);
     st.phase = st.playStyle === 'learning' ? 'review' : 'gameover';
     toast(msg);
@@ -897,6 +922,17 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
       commit();
     },
 
+    reviewImpossibleOrder() {
+      const missing = unavailableDeliveryGoals(st);
+      if (!st.orderCheckpoint || missing.length === 0) return false;
+      const labels = missing.map((goal) => goal.label).join(', ');
+      const last = labels.trim().slice(-1).charCodeAt(0);
+      const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+      gameOver(`손패와 자손 덱에 납품할 수 있는 개체가 없어요. 부족한 형질은 ${labels}${hasBatchim ? '이에요' : '예요'}.`);
+      commit();
+      return true;
+    },
+
     retryOrder() {
       if (st.phase !== 'review' || !st.orderCheckpoint) return false;
       const checkpoint = st.orderCheckpoint;
@@ -951,7 +987,7 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
       }
       const a = plantById(aId)!;
       const b = plantById(bId)!;
-      const expected = predictionExpectation(st, a, b);
+      const expected = predictionExpectation(st, a, b, plantById);
       if (st.playStyle === 'learning' && expected && !['ruby', 'gold', 'even'].includes(prediction ?? '')) {
         toast('과육색의 기대 확률을 먼저 예측해 주세요.');
         notify();
@@ -972,7 +1008,12 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
       const selfing = aId === bId;
       st.cross = { a: aId, b: bId, selfing };
       st.crossRequirementMet = meetsCrossRequirement(order(), a, b);
-      st.crossInfo = { species: a.genome.species, phenoA: a.pheno, phenoB: b.pheno, genA: a.generation, genB: b.generation, genotypes: [a.revealed ? describeGenotype(a.genome) : '교배 당시 비공개', b.revealed ? describeGenotype(b.genome) : '교배 당시 비공개'] };
+      const recordedGenotype = (p: Plant) => {
+        if (p.revealed) return describeGenotype(p.genome);
+        const inferred = inferredPlantColor(p, plantById);
+        return inferred ? `과육색 ${inferred} (추론)` : '교배 당시 비공개';
+      };
+      st.crossInfo = { species: a.genome.species, phenoA: a.pheno, phenoB: b.pheno, genA: a.generation, genB: b.generation, genotypes: [recordedGenotype(a), recordedGenotype(b)] };
       st.pod = genomes.map((g) => makeCard(g, envMod));
       st.podTotal = st.pod.length;
       st.prediction = prediction ? {
@@ -1163,7 +1204,8 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
         plant.parents = [st.selectPicked!.plantId, st.selectPicked!.plantId];
       } else {
         const gen = ci ? Math.max(ci.genA, ci.genB) + 1 : 1;
-        plant = makePlant({ name: `${gen}세대 선발 ${st.plantSerial + 1}호`, genome: cloneGenome(card.genome), revealed: card.revealed }, 'seedling', gen, st.cross ? [st.cross.a, st.cross.b] : undefined);
+        const label = ci ? offspringGeneration(ci.genA, ci.genB) : '교배 자손';
+        plant = makePlant({ name: `${label} 선발 ${st.plantSerial + 1}호`, genome: cloneGenome(card.genome), revealed: card.revealed }, 'seedling', gen, st.cross ? [st.cross.a, st.cross.b] : undefined);
       }
       admitPlant(plant, replacePlantId);
       if (!isClone) st.plantSerial++;
@@ -1468,6 +1510,7 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
         st.difficulty = inferDifficulty(st.mode, st.playStyle, st.difficulty);
         if (st.orderCheckpoint) {
           const checkpoint = JSON.parse(st.orderCheckpoint) as InternalState;
+          refreshSavedCopy(checkpoint);
           checkpoint.difficulty = inferDifficulty(checkpoint.mode, checkpoint.playStyle, checkpoint.difficulty);
           st.orderCheckpoint = JSON.stringify(checkpoint);
         }

@@ -1,10 +1,38 @@
-import type { ColorPrediction, Plant, PredictionRecord, RunState } from '../contract/game';
+import type { ColorPrediction, Plant, PredictionRecord, RunState, SeedCard } from '../contract/game';
 
-export function locusAlleles(p: Plant, locus: string): string[] {
+export function locusAlleles(p: Pick<Plant, 'genome'>, locus: string): string[] {
   return Object.values(p.genome.chromosomes).flatMap(copies => copies.flatMap(copy => copy.alleles[locus as keyof typeof copy.alleles] ?? []));
 }
 
-/** 공개된 두 부모의 2배체 R 자리만으로 계산한 과육색 확률. */
+type FindPlant = (id: string) => Plant | undefined;
+type ColorGenome = Pick<Plant, 'genome' | 'pheno'>;
+
+function normalColorGenome(p: ColorGenome): boolean {
+  return p.genome.ploidy === 2 && !p.pheno.aneuploid &&
+    !Object.values(p.genome.chromosomes).some((copies) => copies.some((copy) => Object.keys(copy.seqs ?? {}).length));
+}
+
+export function inferredColor(child: ColorGenome, a?: Plant, b?: Plant): string | null {
+  if (!a?.revealed || !b?.revealed || ![child, a, b].every(normalColorGenome)) return null;
+  if (child.genome.species !== a.genome.species || child.genome.species !== b.genome.species) return null;
+  const aa = locusAlleles(a, 'R').join('');
+  const bb = locusAlleles(b, 'R').join('');
+  if (!/^(RR|rr)$/.test(aa) || !/^(RR|rr)$/.test(bb)) return null;
+  const inferred = [aa[0], bb[0]].sort().join('');
+  return locusAlleles(child, 'R').sort().join('') === inferred ? inferred : null;
+}
+
+export function inferredPlantColor(p: Plant, find?: FindPlant): string | null {
+  if (!find || !p.parents || p.origin !== 'seedling') return null;
+  return inferredColor(p, find(p.parents[0]), find(p.parents[1]));
+}
+
+export function inferredSeedColor(c: SeedCard, s: RunState, find: FindPlant): string | null {
+  if (!s.cross || s.ante >= 5 || hasColdSnap(s)) return null;
+  return inferredColor(c, find(s.cross.a), find(s.cross.b));
+}
+
+/** 공개되었거나 부모로 확정할 수 있는 2배체 R 자리의 과육색 확률. */
 export interface ColorExpectation {
   ruby: number;
   gold: number;
@@ -14,12 +42,10 @@ export interface ColorExpectation {
   reasoning: string;
 }
 
-export function knownColorExpectation(a: Plant | undefined, b: Plant | undefined): ColorExpectation | null {
-  if (!a?.revealed || !b?.revealed || a.genome.species !== b.genome.species) return null;
-  if (a.genome.ploidy !== 2 || b.genome.ploidy !== 2 || a.pheno.aneuploid || b.pheno.aneuploid) return null;
-  if ([a, b].some((p) => Object.values(p.genome.chromosomes).some((copies) => copies.some((copy) => Object.keys(copy.seqs ?? {}).length)))) return null;
-  const aa = locusAlleles(a, 'R').join('');
-  const bb = locusAlleles(b, 'R').join('');
+export function knownColorExpectation(a: Plant | undefined, b: Plant | undefined, find?: FindPlant): ColorExpectation | null {
+  if (!a || !b || a.genome.species !== b.genome.species || !normalColorGenome(a) || !normalColorGenome(b)) return null;
+  const aa = a.revealed ? locusAlleles(a, 'R').join('') : inferredPlantColor(a, find) ?? '';
+  const bb = b.revealed ? locusAlleles(b, 'R').join('') : inferredPlantColor(b, find) ?? '';
   if (!/^[Rr]{2}$/.test(aa) || !/^[Rr]{2}$/.test(bb)) return null;
   const counts: Record<string, number> = { RR: 0, Rr: 0, rr: 0 };
   for (const x of aa) for (const y of bb) counts[[x, y].sort().join('')]++;
@@ -40,10 +66,13 @@ export function colorExpectationText(expectation: Pick<ColorExpectation, 'ruby' 
 }
 
 
+function hasColdSnap(s: Pick<RunState, 'orders' | 'orderIdx' | 'jokers'>): boolean {
+  return s.orders[s.orderIdx].boss?.id === 'coldsnap' && !s.jokers.some(j => j.id === 'climateHouse');
+}
+
 /** 정상 감수분열의 과육색 예측. 비분리가 일어나는 계약은 생략한다. */
-export function predictionExpectation(s: Pick<RunState, 'ante' | 'orders' | 'orderIdx' | 'jokers'>, a: Plant | undefined, b: Plant | undefined): ColorExpectation | null {
-  const cold = s.orders[s.orderIdx].boss?.id === 'coldsnap' && !s.jokers.some(j => j.id === 'climateHouse');
-  return cold || s.ante >= 5 ? null : knownColorExpectation(a, b);
+export function predictionExpectation(s: Pick<RunState, 'ante' | 'orders' | 'orderIdx' | 'jokers'>, a: Plant | undefined, b: Plant | undefined, find?: FindPlant): ColorExpectation | null {
+  return hasColdSnap(s) || s.ante >= 5 ? null : knownColorExpectation(a, b, find);
 }
 
 export function expectedChoice(e: Pick<ColorExpectation, 'ruby' | 'gold'>): ColorPrediction {

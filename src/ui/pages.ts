@@ -1,12 +1,12 @@
 import { button, h, replaceChildren, setText } from './h';
 
 /** Semantic pages retain every word and expose one page at a time, without scroll boxes. */
-export function pageDeck(pages: HTMLElement[], label: string, options: { initialPage?: number; onPage?(index: number): void } = {}): HTMLElement {
+export function pageDeck(pages: HTMLElement[], label: string, options: { initialPage?: number; onPage?(index: number): void; canAdvance?(index: number): boolean } = {}): HTMLElement {
   const body = h('div', { class: 'page-deck__body' });
   const count = h('span', { class: 'page-deck__count', 'aria-live': 'polite' });
   let index = options.initialPage ?? 0;
   const previous = button('이전', () => { index--; draw(); }, { class: 'btn--ghost', 'aria-label': `${label} 이전 쪽` });
-  const next = button('다음', () => { index++; draw(); }, { class: 'btn--ghost', 'aria-label': `${label} 다음 쪽` });
+  const next = button('다음', () => { if (options.canAdvance?.(index) === false) return; index++; draw(); }, { class: 'btn--ghost', 'aria-label': `${label} 다음 쪽` });
   const draw = () => {
     const movingFocus = document.activeElement === previous || document.activeElement === next;
     index = Math.max(0, Math.min(index, pages.length - 1));

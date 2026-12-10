@@ -119,6 +119,7 @@ body { font-family: var(--sans); color: var(--hud-text); }
 .stage .sa-card .sa-badge--lmo { color: var(--hud-teal); }
 .stage .sa-card .sa-card__geno { position: relative; inset: auto; width: 100%; height: auto; min-height: 30px; padding: 5px; background: #2c281c; border-top: 1px dashed var(--hud-line); color: var(--hud-text); border-radius: 0 0 3px 3px; }
 .stage .sa-card .sa-geno__text, .stage .sa-card .sa-card__geno.is-hidden .sa-geno__text, .stage .sa-card .sa-card__geno.is-partial .sa-geno__text { display: block; overflow: visible; font: 500 12px/1.4 var(--mono); letter-spacing: 0; color: var(--hud-text); -webkit-line-clamp: unset; }
+.stage .sa-card .sa-card__geno.is-inferred .sa-geno__text { white-space: nowrap; }
 .stage .sa-card .sa-card__geno.is-open .sa-geno__text, .stage .sa-card .sa-card__geno.is-partial .sa-geno__text { font-size: 14px; }
 .stage .sa-tiltable.is-selected, .stage .sa-tiltable.is-selected:hover { --_lift: 0%; }
 .stage .sa-tiltable.is-selected .sa-body { border-color: var(--hud-accent); box-shadow: none; }
@@ -230,6 +231,7 @@ html.is-responsive-ui :is(.app, .viewport, .stage, .screens) { position: relativ
 .stage .view--play { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 12px; border: 1px solid var(--hud-line); border-radius: 4px; background: var(--hud-glass); }
 .stage .play__brief { position: relative; inset: auto; grid-column: 1 / -1; width: 100%; max-height: none; display: flex; gap: 8px; overflow: visible; }
 .stage .play__brief > * { flex: 1; padding: 6px 8px; background: #04070680; border: 1px solid var(--hud-line); border-radius: 2px; font-size: 14px; line-height: 1.4; }
+.stage .play__brief > .btn { flex: none; align-self: start; min-height: 44px; }
 .stage .play__prediction-head, .stage .play__comparison { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; }
 .stage .play__evidence { font-size: 14px; }
 .stage .play__evidence summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
@@ -660,7 +662,7 @@ body[data-story-beat='on'] { background: #040706; }
   .stage .hand .sa-card__art { height: 95px; }
   .stage .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .stage .actions .sortbox { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
-  .stage .preview { grid-column: 1 / -1; }
+  .stage .preview { grid-column: 1 / -1; transform: none; }
   .stage .pod { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; }
   .stage .sel { height: auto; padding: 10px; }
   .stage .sel__head { flex-wrap: wrap; }
@@ -913,9 +915,12 @@ body { overflow-wrap: anywhere; }
 .stage .side__target { gap: 4px; }
 .stage .bar__row { min-height: 48px; }
 .stage .bar__slot, .stage .rack-item { min-height: 48px; }
-.stage :is(.jokers, .reagents) { height: 82px; flex-shrink: 0; }
-.stage .topbar .jokers { flex: 2 0 0; }
-.stage .topbar .reagents { flex: 1 0 0; }
+@media (min-width: 768px) {
+  .stage :is(.jokers, .reagents) { height: 82px; flex-shrink: 0; }
+  .stage .topbar .jokers { flex: 2 0 0; }
+  .stage .topbar .reagents { flex: 1 0 0; }
+  .stage .story__chapter { inset: calc(var(--film-pad) + 12px) auto auto calc(var(--film-pad) + 12px); }
+}
 
 /* One visual group per product: art, live name, complete effect, price action. */
 .stage .shop { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
@@ -982,6 +987,13 @@ body { overflow-wrap: anywhere; }
 }
 @media (max-width: 767px) {
   .stage .run { padding-bottom: 54px; }
+  .stage .end-screen { position: relative; inset: auto; padding: 20px 12px; }
+  .stage :is(.end__body, .review-layout) { grid-template-columns: minmax(0, 1fr); flex: none; max-height: none; gap: 12px; }
+  .stage :is(.end__stats, .end__reveal, .end__reflect, .review-result, .review-guidance) {
+    min-width: 0; padding: 14px; overflow: visible;
+  }
+  .stage .end__reveal .reveal { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .stage :is(.end__btns, .reflect__row) { flex-wrap: wrap; }
   .stage .story__stage { width: 86%; grid-template-columns: 64px minmax(0, 1fr); }
   .stage .story__portrait { width: 64px; height: 70px; }
   .stage .story__portrait .sa-character { width: 58px !important; height: 64px !important; }

@@ -1,4 +1,5 @@
 // 손패 — uid 키로 DOM 재사용, 부채꼴 배치, 느린 부유, 마우스 3D 기울기, 딜 연출
+import { inferredSeedColor } from '../../game/prediction';
 import { audio } from '../../audio';
 import { karyotype, seedCard } from '../../art';
 import type { SeedCard } from '../../contract/game';
@@ -47,6 +48,7 @@ export function cardTip(ctx: Ctx, getCard: () => SeedCard | undefined): () => HT
   return () => {
     const c = getCard();
     if (!c) return null;
+    const inferred = inferredSeedColor(c, ctx.game.state, ctx.game.plantById);
     const v = seedView(c, { glasses: ctx.game.state.jokers.some((j) => j.id === 'mendelGlasses') });
     return h(
       'div',
@@ -54,7 +56,7 @@ export function cardTip(ctx: Ctx, getCard: () => SeedCard | undefined): () => HT
       h('b', null, speciesLabel(c.pheno)),
       h('div', null, phenoSentence(c.pheno, effBrix(c))),
       c.brixMod ? h('div', { class: 'tip__rule' }, `환경 효과 당도 ${c.brixMod > 0 ? '+' : ''}${c.brixMod} — 유전되지 않아요`) : null,
-      v.genotypeText ? h('div', { class: 'tip__geno' }, `유전자형 ${v.genotypeText}`) : v.partialGenotype ? h('div', { class: 'tip__geno' }, `확실한 자리 ${v.partialGenotype} (멘델의 안경)`) : h('div', { class: 'tip__sub' }, '유전자형은 아직 몰라요'),
+      v.genotypeText ? h('div', { class: 'tip__geno' }, `유전자형 ${v.genotypeText}`) : inferred ? h('div', { class: 'tip__geno' }, `과육색 ${inferred} (추론 가능)`) : v.partialGenotype ? h('div', { class: 'tip__geno' }, `확실한 자리 ${v.partialGenotype} (멘델의 안경)`) : h('div', { class: 'tip__sub' }, '유전자형은 아직 몰라요'),
       c.pheno.aneuploid ? h('div', { class: 'tip__rule' }, `비분리로 염색체 수가 달라졌어요. ${c.pheno.aneuploidNote ?? ''}`) : null,
       c.pheno.aneuploid && c.revealed ? h('div', { class: 'tip__karyo' }, karyotype(c.genome, { revealed: true, width: 220 })) : null,
       c.debuffed ? h('div', { class: 'tip__rule' }, '이번 의뢰인의 규칙으로 무효예요') : null,
@@ -141,7 +143,7 @@ export class HandView {
     for (const c of hand) this.cards.set(c.uid, c);
     const fresh: HandItem[] = [];
     hand.forEach((c, i) => {
-      const v = seedView(c, { glasses });
+      const v = seedView(c, { glasses, inferredColor: inferredSeedColor(c, this.ctx.game.state, this.ctx.game.plantById) });
       const sig = viewSig(v);
       let it = this.items.get(c.uid);
       if (!it) {
