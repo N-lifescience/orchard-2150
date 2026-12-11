@@ -979,6 +979,26 @@ body { overflow-wrap: anywhere; }
   .stage .shopitem { gap: 5px 8px; }
   .stage .story__line { font-size: 20px; }
 }
+@media (min-width: 768px) and (max-width: 1024px) {
+  /* Keep the viewport HUD fixed while the play panel scrolls to fit full cards. */
+  .stage .view--play {
+    grid-template-rows: auto auto minmax(max-content, 1fr) auto;
+    overflow-y: auto;
+  }
+  .stage .view--play .playrow { height: auto; }
+  .stage .view--play .playrow:empty { display: none; }
+  .stage .view--play .hand {
+    container-type: normal;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    height: auto;
+    max-height: none;
+    align-content: center;
+  }
+  .stage .view--play .hand :is(.slot, .sa-card, .sa-body, .sa-face) { height: auto; }
+  .stage .view--play .hand .sa-card__art { height: clamp(50px, 7dvh, 90px); flex: none; }
+  .stage .view--play .hand .sa-card__geno.is-inferred .sa-geno__text { white-space: normal; }
+}
 @media (min-width: 1500px) {
   .stage .shop { grid-template-rows: auto minmax(0, 1fr); }
   .stage .shopitem { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(80px, 1fr) 44px auto 44px; align-content: center; gap: 10px; }
