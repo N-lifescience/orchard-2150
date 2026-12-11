@@ -231,7 +231,9 @@ html.is-responsive-ui :is(.app, .viewport, .stage, .screens) { position: relativ
 .stage .view--play { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 12px; border: 1px solid var(--hud-line); border-radius: 4px; background: var(--hud-glass); }
 .stage .play__brief { position: relative; inset: auto; grid-column: 1 / -1; width: 100%; max-height: none; display: flex; gap: 8px; overflow: visible; }
 .stage .play__brief > * { flex: 1; padding: 6px 8px; background: #04070680; border: 1px solid var(--hud-line); border-radius: 2px; font-size: 14px; line-height: 1.4; }
-.stage .play__brief > .btn { flex: none; align-self: start; min-height: 44px; }
+.stage .play__brief > .play__retry { min-width: 0; align-self: start; word-break: keep-all; }
+.stage .play__retry > p { margin: 0 0 6px; }
+.stage .play__retry > .btn { min-height: 44px; white-space: normal; }
 .stage .play__prediction-head, .stage .play__comparison { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; }
 .stage .play__evidence { font-size: 14px; }
 .stage .play__evidence summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
@@ -658,6 +660,7 @@ body[data-story-beat='on'] { background: #040706; }
   .stage .cross__prediction-actions .btn { flex: 1 1 100px; }
   .stage .view--play { display: flex; flex-direction: column; gap: 12px; padding: 10px; }
   .stage .play__brief { flex-direction: column; }
+  .stage .play__brief > .play__retry { align-self: stretch; }
   .stage .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stage .hand .sa-card__art { height: 95px; }
   .stage .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

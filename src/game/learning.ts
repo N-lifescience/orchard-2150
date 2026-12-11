@@ -31,12 +31,27 @@ export function deliveryProgressText(order: OrderInfo, delivery: Record<string, 
   return (order.goals ?? []).map((goal) => `${goal.label} ${Math.min(goal.count, delivery[goal.id] ?? 0)}/${goal.count}`).join(' · ');
 }
 
-export function unavailableDeliveryGoals(s: RunState): DeliveryGoal[] {
-  if (s.phase !== 'play' || s.playStyle !== 'learning') return [];
+export function impossibleOrderReason(s: RunState): string | null {
+  if (s.phase !== 'play' || s.playStyle !== 'learning') return null;
+  if (s.crossRequirementMet === false) return '선택한 부모 조합은 계약의 자손 분포 조건과 맞지 않아요.';
+
   const cards = [...s.hand, ...s.pod];
-  return (s.orders[s.orderIdx].goals ?? []).filter((goal) =>
-    (s.delivery[goal.id] ?? 0) < goal.count && !cards.some((card) => goalMatches(card, goal)),
-  );
+  for (const goal of s.orders[s.orderIdx].goals ?? []) {
+    const needed = goal.count - (s.delivery[goal.id] ?? 0);
+    if (needed <= 0) continue;
+
+    const available = cards.filter((card) => goalMatches(card, goal)).length;
+    if (available >= needed) continue;
+
+    const color = goal.trait.color;
+    if (color && !cards.some((card) => card.pheno.color === color)) {
+      return color === 'gold' ? '남은 자손에는 골드가 없어요.' : '남은 자손에는 루비가 없어요.';
+    }
+    const label = goal.label.replaceAll('·', ', ');
+    if (available === 0) return `남은 자손 중 「${label}」 조건에 맞는 개체가 없어요.`;
+    return `「${label}」 조건에 맞는 개체가 ${needed}개체 더 필요한데 ${available}개체만 남았어요.`;
+  }
+  return null;
 }
 
 export function goalHint(goal: DeliveryGoal): string {

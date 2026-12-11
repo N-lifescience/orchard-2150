@@ -57,7 +57,7 @@ import {
 } from './content';
 import { marketPlant, rarePlant, rescuePlant, seasonMaterials, starterGarden, type PlantSeed } from './plants';
 import { seasonGoals, unitContract } from './contracts';
-import { countDelivery, deliveryComplete, deliveryProgressText, goalHint, unavailableDeliveryGoals, meetsCrossRequirement, crossRequirementText } from './learning';
+import { countDelivery, deliveryComplete, deliveryProgressText, goalHint, impossibleOrderReason, meetsCrossRequirement, crossRequirementText } from './learning';
 import { cardSuit, classify, effBrix, handBase, isSurprise, scoreHand, type ScoreCtx } from './rules';
 import { difficultyBonus, inferDifficulty } from './difficulty';
 import { predictionExpectation, expectedChoice, inferredPlantColor } from './prediction';
@@ -923,12 +923,9 @@ export function createGame(opts: CreateGameOptions = {}): GameImpl {
     },
 
     reviewImpossibleOrder() {
-      const missing = unavailableDeliveryGoals(st);
-      if (!st.orderCheckpoint || missing.length === 0) return false;
-      const labels = missing.map((goal) => goal.label).join(', ');
-      const last = labels.trim().slice(-1).charCodeAt(0);
-      const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
-      gameOver(`손패와 자손 덱에 납품할 수 있는 개체가 없어요. 부족한 형질은 ${labels}${hasBatchim ? '이에요' : '예요'}.`);
+      const reason = impossibleOrderReason(st);
+      if (!st.orderCheckpoint || !reason) return false;
+      gameOver(reason);
       commit();
       return true;
     },

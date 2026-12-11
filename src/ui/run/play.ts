@@ -1,6 +1,6 @@
 // 출하 화면 (phase 'play') — 무대 + 손패 + 버튼 + 자손 덱. 점수 연출은 ScoreTrace.steps 를 그대로 재생한다.
 import { predictionEvidence, predictionJudgment } from '../../game/prediction';
-import { unavailableDeliveryGoals } from '../../game/learning';
+import { impossibleOrderReason } from '../../game/learning';
 import { crossRequirementText } from '../../game';
 import { traitBadge } from '../traitBadge';
 import { audio } from '../../audio';
@@ -29,6 +29,8 @@ export class PlayView {
   private previewEl: HTMLElement;
   private predictionEl: HTMLElement;
   private requestEl: HTMLElement;
+  private retryEl: HTMLElement;
+  private retryReason: HTMLElement;
   private retryBtn: HTMLButtonElement;
   readonly podBtn: HTMLButtonElement;
   private podCount: HTMLElement;
@@ -48,9 +50,11 @@ export class PlayView {
     this.previewEl = h('div', { class: 'preview', 'aria-live': 'polite' });
     this.predictionEl = h('div', { class: 'play__prediction' });
     this.requestEl = h('div', { class: 'play__request', 'aria-live': 'polite' });
+    this.retryReason = h('p', { id: 'play-retry-reason', 'aria-live': 'polite' });
     this.retryBtn = button('계약 다시 준비', () => {
       if (!ctx.isBusy()) ctx.game.reviewImpossibleOrder();
-    }, { class: 'btn--ghost', hidden: true });
+    }, { class: 'btn--ghost', 'aria-describedby': 'play-retry-reason' });
+    this.retryEl = h('div', { class: 'play__retry', hidden: true }, this.retryReason, this.retryBtn);
     this.playBtn = button(h('span', null, '출하'), () => void this.doPlay(), { class: 'btn--play', 'aria-keyshortcuts': 'Enter', title: '출하 (Enter)' });
     this.discardBtn = button(h('span', null, '솎아내기'), () => void this.doDiscard(), { class: 'btn--discard', 'aria-keyshortcuts': 'D', title: '솎아내기 (D)' });
     this.sortBrix = button('당도', () => this.sort('brix'), { class: 'btn--seg', 'aria-pressed': 'false', title: '당도순 정렬 (S)' });
@@ -68,7 +72,7 @@ export class PlayView {
     this.el = h(
       'div',
       { class: 'view view--play' },
-      h('div', { class: 'play__brief' }, this.predictionEl, this.requestEl, this.retryBtn),
+      h('div', { class: 'play__brief' }, this.predictionEl, this.requestEl, this.retryEl),
       this.stageRow,
       this.banner,
       this.hand.el,
@@ -138,7 +142,9 @@ export class PlayView {
     const sel = this.hand.selectedInOrder();
     const busy = this.ctx.isBusy() || s.phase !== 'play';
     const order = s.orders[s.orderIdx];
-    this.retryBtn.hidden = unavailableDeliveryGoals(s).length === 0;
+    const retryReason = impossibleOrderReason(s);
+    this.retryEl.hidden = !retryReason;
+    setText(this.retryReason, retryReason ?? '');
     this.retryBtn.disabled = busy;
     this.requestEl.hidden = !order.goals?.length && !order.requestedColor;
     if (order.goals?.length) {

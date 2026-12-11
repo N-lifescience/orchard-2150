@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, deliveryComplete, goalMatches } from '../src/game';
-import { goalHint, unavailableDeliveryGoals } from '../src/game/learning';
+import { goalHint, impossibleOrderReason } from '../src/game/learning';
 import { inferredPlantColor, predictionExpectation } from '../src/game/prediction';
 import { SAVE_KEY, type StorageLike } from '../src/game/game';
 import { codingSeq, editCoding, parseGenotype, phenotype } from '../src/genetics';
@@ -43,18 +43,50 @@ describe('형질 납품과 수업 재도전', () => {
     g.state.orders[0].goals = [ruby, goal];
     const [a, b] = g.state.garden;
     g.chooseCross(a.id, b.id, 'ruby');
-    expect(unavailableDeliveryGoals(g.state)).toEqual([goal]);
-    g.state.pod.push(card('R:rr'));
+    const reason = '남은 자손에는 골드가 없어요.';
+    expect(impossibleOrderReason(g.state)).toBe(reason);
+    g.state.pod.push(card('R:rr S:ss'), card('R:rr S:SS'));
+    expect(impossibleOrderReason(g.state)).toBe('「골드」 조건에 맞는 개체가 3개체 더 필요한데 2개체만 남았어요.');
+    g.state.delivery.gold = 1;
+    expect(impossibleOrderReason(g.state)).toBeNull();
     expect(g.reviewImpossibleOrder()).toBe(false);
+    g.state.pod.pop();
     g.state.pod.pop();
     const handsLeft = g.state.handsLeft;
     expect(g.reviewImpossibleOrder()).toBe(true);
     expect(g.state.phase).toBe('review');
     expect(g.state.handsLeft).toBe(handsLeft);
+    expect(g.state.review?.reason).toBe(reason);
     expect(g.state.review?.hint).toContain('루비 과육에는');
     expect(g.state.review?.hint).toContain('골드 과육에는');
     expect(g.retryOrder()).toBe(true);
     expect(g.state.phase).toBe('cross');
+  });
+
+  it('과육색이 맞아도 복합 형질을 충족하지 못하면 해당 납품 조건을 안내한다', () => {
+    const g = createGame({ storage: null });
+    g.newRun({ seed: 3, mode: 'quick', policy: 'heritage', playStyle: 'learning' });
+    const smooth: DeliveryGoal = { ...goal, label: '골드·매끈한 껍질', trait: { color: 'gold', marked: false } };
+    g.state.orders[0].goals = [smooth];
+    expect(impossibleOrderReason(g.state)).toBeNull();
+    g.state.phase = 'play';
+    g.state.hand = [card('R:rr S:SS')];
+    g.state.pod = [];
+    expect(impossibleOrderReason(g.state)).toBe('남은 자손 중 「골드, 매끈한 껍질」 조건에 맞는 개체가 없어요.');
+    g.state.playStyle = 'challenge';
+    expect(impossibleOrderReason(g.state)).toBeNull();
+  });
+
+  it('납품 수를 채워도 부모 조합이 자손 분포 조건과 다르면 이유를 안내한다', () => {
+    const g = createGame({ storage: null });
+    g.newRun({ seed: 3, mode: 'unit-chromo', policy: 'heritage', playStyle: 'learning' });
+    const [goal] = g.state.orders[0].goals!;
+    g.state.phase = 'play';
+    g.state.delivery[goal.id] = goal.count;
+    g.state.crossRequirementMet = false;
+    expect(impossibleOrderReason(g.state)).toBe('선택한 부모 조합은 계약의 자손 분포 조건과 맞지 않아요.');
+    g.state.crossRequirementMet = true;
+    expect(impossibleOrderReason(g.state)).toBeNull();
   });
 
   it('복합 납품 힌트는 골드와 매끈한 껍질 또는 당도를 함께 다룬다', () => {
