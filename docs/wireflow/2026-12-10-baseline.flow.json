@@ -2,7 +2,7 @@
   "id": "orchard-2150-playtest-1210",
   "title": "오차드 2150 · 학생 플레이 점검 (운영본 fb9f8e8)",
   "goal": "학생이 처음 들어와 튜토리얼 첫 계약을 끝내고, 교배와 납품으로 시즌 1을 마친다. 잘못 교배해도 원인을 읽고 같은 계약을 다시 준비하며, 새로고침해도 이어 하고, 끝 화면에서 돌아보기를 적는다.",
-  "source": "운영 주소 https://n-lifescience.github.io/orchard-2150/ 를 2026-12-10 Playwright로 직접 플레이(390×844 휴대폰, 1280×800 PC, 320·768 배치 확인). 저장소 /Volumes/T7/Projects/seed-atelier-2150 (main = origin/main = fb9f8e8, 운영 배포와 같은 커밋). README.md, docs/GDD.md, src/ui/*.",
+  "source": "운영 주소 https://n-lifescience.github.io/orchard-2150/ 를 2026-12-10 Playwright로 직접 플레이(390×844 휴대폰, 1280×800 PC, 320·768 배치 확인). 저장소 /Volumes/T7/3. 앱 개발/2. 생물의 유전/orchard-2150 (main = origin/main = fb9f8e8, 운영 배포와 같은 커밋). README.md, docs/GDD.md, src/ui/*.",
   "device": "mobile",
   "start": "intro-film",
   "entries": [

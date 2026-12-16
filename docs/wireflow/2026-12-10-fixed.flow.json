@@ -2,7 +2,7 @@
   "id": "orchard-2150-playtest-1210-fixed",
   "title": "오차드 2150 · 수정본 셋째 확인 (로컬 vite, 미커밋 변경 33개 파일)",
   "goal": "학생이 처음 들어와 튜토리얼 첫 계약을 끝내고, 교배와 납품으로 시즌 1을 마친다. 잘못 교배해도 원인을 읽고 같은 계약을 다시 준비하며, 새로고침해도 이어 하고, 끝 화면에서 돌아보기를 적는다.",
-  "source": "2026-12-10 /Volumes/T7/Projects/seed-atelier-2150 작업 트리(HEAD fb9f8e8 + 미커밋 수정)를 npx vite --port 5393 로 띄워 Playwright로 다시 플레이. 390×844, 1280×800, 320×640. 실패·승리 끝 화면과 시즌 2는 ?debug=1 의 __sa.newRun·autoplay 로 도달. 셋째 확인은 shots3/ 에 있어요.",
+  "source": "2026-12-10 /Volumes/T7/3. 앱 개발/2. 생물의 유전/orchard-2150 작업 트리(HEAD fb9f8e8 + 미커밋 수정)를 npx vite --port 5393 로 띄워 Playwright로 다시 플레이. 390×844, 1280×800, 320×640. 실패·승리 끝 화면과 시즌 2는 ?debug=1 의 __sa.newRun·autoplay 로 도달. 셋째 확인은 shots3/ 에 있어요.",
   "device": "mobile",
   "start": "intro-film",
   "entries": [
