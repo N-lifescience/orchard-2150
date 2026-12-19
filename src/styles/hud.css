@@ -963,7 +963,7 @@ body { overflow-wrap: anywhere; }
   .stage .hand .sa-card__copy, .stage .hand .sa-card__geno { flex: none; }
   .stage .actions, .stage .pod { grid-row: 4; }
   .stage .actions { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); }
-  .stage .preview { max-width: none; width: auto; flex: none; flex-wrap: wrap; justify-content: flex-end; min-height: 44px; text-align: right; }
+  .stage .preview { max-width: none; width: auto; flex: none; transform: none; flex-wrap: wrap; justify-content: flex-end; min-height: 44px; text-align: right; }
   .stage .sel__grid { container-type: size; align-content: stretch; align-items: stretch; }
   .stage .sel__grid .sslot { align-self: center; height: min(40dvh, 100cqh); }
   .stage .sel__grid .sa-card, .stage .sel__grid .sa-body, .stage .sel__grid .sa-face { height: 100%; min-height: 0; }
@@ -998,6 +998,21 @@ body { overflow-wrap: anywhere; }
   .stage .view--play .hand :is(.slot, .sa-card, .sa-body, .sa-face) { height: auto; }
   .stage .view--play .hand .sa-card__art { height: clamp(50px, 7dvh, 90px); flex: none; }
   .stage .view--play .hand .sa-card__geno.is-inferred .sa-geno__text { white-space: normal; }
+}
+@media (min-width: 768px) and (max-width: 1024px) and (max-height: 500px) {
+  /* Phone landscape: 8 cards per row left ~66px per card, and the select grid collapsed to 0px. */
+  .stage .view--play .hand { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stage .sel { overflow-y: auto; }
+  .stage .sel > * { flex-shrink: 0; }
+  .stage .sel__head .btn { white-space: nowrap; }
+  .stage .sel__grid { container-type: normal; flex: none; align-items: start; }
+  .stage .sel__grid .sslot { height: auto; }
+  .stage .sel__grid :is(.sa-card, .sa-body, .sa-face) { height: auto; }
+  .stage .sel__grid .sa-card__art { height: 60px; flex: none; }
+  /* With the recipe row shown, the parent catalog shrank to a ~60px scroll window. */
+  .stage .view--cross .cross__right { overflow-y: auto; }
+  .stage .view--cross .cross__right > * { flex-shrink: 0; }
+  .stage .view--cross .cross__catalog { container: none; flex: none; overflow: visible; }
 }
 @media (min-width: 1500px) {
   .stage .shop { grid-template-rows: auto minmax(0, 1fr); }
